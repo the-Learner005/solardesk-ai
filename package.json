@@ -1,0 +1,10 @@
+{
+  "name": "solardesk-ai",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "overrides": {
+    "minimatch": "^11.0.10"
+  }
+}
