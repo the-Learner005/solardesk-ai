@@ -1,7 +1,6 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// SolarDesk AI database schema.
+// Conventions: UUIDv7 primary keys, snake_case names in PostgreSQL,
+// timestamps with time zone, and organization_id on every tenant-owned table.
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +9,40 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+/// A solar company using SolarDesk (the tenant).
+model Organization {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  customers Customer[]
+
+  @@map("organizations")
+}
+
+/// A person or business the organization sells to.
+model Customer {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  phone          String?
+  email          String?
+  address        String?
+  city           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  // Newest customers first, within one organization: the default list screen.
+  @@index([organizationId, createdAt(sort: Desc)])
+  // Find a customer by phone within one organization (e.g. incoming WhatsApp).
+  @@index([organizationId, phone])
+  @@map("customers")
 }
