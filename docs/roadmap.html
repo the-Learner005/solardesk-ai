@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolarDesk AI — Roadmap</title>
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --card: #ffffff;
+    --text: #1d2433;
+    --muted: #5b6475;
+    --line: #e4e2da;
+    --accent: #e8890c;
+    --accent-soft: #fdf1e0;
+    --navy: #16233b;
+    --done: #1f8a5b;
+    --done-soft: #e3f4ec;
+    --now: #c46a00;
+    --now-soft: #fdeed8;
+    --next: #5b6475;
+    --next-soft: #eceef2;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11151d;
+      --card: #1a202b;
+      --text: #e7e9ee;
+      --muted: #9aa3b5;
+      --line: #2a3242;
+      --accent: #f5a524;
+      --accent-soft: #2e2516;
+      --navy: #0b1020;
+      --done: #4cc38a;
+      --done-soft: #17302a;
+      --now: #f5a524;
+      --now-soft: #33281a;
+      --next: #9aa3b5;
+      --next-soft: #232a37;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 16px;
+  }
+  header.hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #24395c 100%);
+    color: #fff;
+    padding: 56px 24px 48px;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  header.hero .wrap { padding: 0; }
+  .hero h1 { margin: 0 0 8px; font-size: 2.4rem; letter-spacing: -0.02em; }
+  .hero h1 span { color: #f5a524; }
+  .hero p { margin: 0; color: #c9d2e3; font-size: 1.1rem; max-width: 640px; }
+  nav.toc {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  nav.toc .wrap { display: flex; gap: 4px; overflow-x: auto; padding: 8px 24px; }
+  nav.toc a {
+    white-space: nowrap; text-decoration: none; color: var(--muted);
+    padding: 6px 12px; border-radius: 999px; font-size: 0.92rem;
+  }
+  nav.toc a:hover { background: var(--accent-soft); color: var(--text); }
+  section { padding: 40px 0 8px; }
+  h2 { font-size: 1.6rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 + .lead { margin-top: 0; }
+  .lead { color: var(--muted); margin: 0 0 22px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px 22px;
+  }
+  .grid { display: grid; gap: 14px; }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .card h3 { margin: 0 0 6px; font-size: 1.08rem; }
+  .card p { margin: 0; color: var(--muted); }
+  .icon { font-size: 1.6rem; display: block; margin-bottom: 8px; }
+
+  /* Business flow */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+  .flow .step {
+    flex: 1 1 150px; background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px; text-align: center; position: relative;
+  }
+  .flow .step b { display: block; font-size: 1rem; }
+  .flow .step small { color: var(--muted); }
+  .flow .num {
+    display: inline-grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700;
+    font-size: 0.9rem; margin-bottom: 6px;
+  }
+  .flow .module {
+    display: inline-block; margin-top: 8px; font-size: 0.78rem; font-weight: 600;
+    background: var(--accent-soft); color: var(--accent); padding: 2px 10px; border-radius: 999px;
+  }
+
+  /* Timeline */
+  .timeline { position: relative; margin-left: 14px; padding-left: 28px; border-left: 3px solid var(--line); }
+  .phase { position: relative; margin-bottom: 18px; }
+  .phase::before {
+    content: ""; position: absolute; left: -38px; top: 22px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: var(--card); border: 3px solid var(--next);
+  }
+  .phase.done::before { background: var(--done); border-color: var(--done); }
+  .phase.now::before { background: var(--now); border-color: var(--now); box-shadow: 0 0 0 5px var(--now-soft); }
+  .phase .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .phase h3 { margin: 0; }
+  .badge { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge.done { background: var(--done-soft); color: var(--done); }
+  .badge.now { background: var(--now-soft); color: var(--now); }
+  .badge.next { background: var(--next-soft); color: var(--next); }
+  .badge.star { background: var(--accent); color: #fff; }
+  .weeks { color: var(--muted); font-size: 0.9rem; margin-left: auto; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 22px; }
+  .cols h4 { margin: 4px 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .cols ul { margin: 0; padding-left: 18px; }
+  .cols li { margin: 2px 0; }
+  .ticked { list-style: none; padding-left: 0 !important; }
+  .ticked li::before { content: "✓ "; color: var(--done); font-weight: 700; }
+  .ticked li.todo::before { content: "○ "; color: var(--muted); }
+  .milestone {
+    background: var(--accent-soft); border: 2px dashed var(--accent);
+    border-radius: var(--radius); padding: 14px 20px; margin: 0 0 18px;
+  }
+  .milestone b { color: var(--accent); }
+
+  /* Decisions */
+  details.card { padding: 0; }
+  details.card summary {
+    cursor: pointer; padding: 16px 22px; font-weight: 600; list-style: none;
+    display: flex; justify-content: space-between; gap: 12px;
+  }
+  details.card summary::-webkit-details-marker { display: none; }
+  details.card summary::after { content: "+"; color: var(--accent); font-size: 1.3rem; line-height: 1; }
+  details.card[open] summary::after { content: "−"; }
+  details.card .body { padding: 0 22px 18px; color: var(--muted); }
+  details.card .body p { margin: 0 0 8px; }
+  .laravel {
+    margin-top: 8px; font-size: 0.92rem; background: var(--next-soft);
+    border-radius: 8px; padding: 8px 12px; color: var(--text);
+  }
+  .laravel::before { content: "In Laravel terms: "; font-weight: 700; }
+
+  /* Stack */
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+  th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--next-soft); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; background: var(--next-soft); padding: 1px 6px; border-radius: 5px; }
+  pre.diagram {
+    background: var(--navy); color: #dfe6f3; border-radius: var(--radius);
+    padding: 18px 20px; overflow-x: auto; font-size: 0.9rem; line-height: 1.5; margin: 0;
+  }
+  footer { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 48px 24px 40px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Solar<span>Desk</span> AI — Roadmap</h1>
+    <p>What we are building, in what order, and why. Come back here whenever the big picture feels unclear.</p>
+  </div>
+</header>
+
+<nav class="toc">
+  <div class="wrap">
+    <a href="#goal">The goal</a>
+    <a href="#business">How the business works</a>
+    <a href="#modules">Modules</a>
+    <a href="#roadmap">Build order</a>
+    <a href="#why">Why this way</a>
+    <a href="#ideas">Key ideas</a>
+    <a href="#stack">Tech stack</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- GOAL -->
+  <section id="goal">
+    <h2>The goal</h2>
+    <p class="lead">SolarDesk helps a solar company turn an enquiry into an installed system — faster, and without mistakes.</p>
+    <div class="grid three">
+      <div class="card">
+        <span class="icon">☀️</span>
+        <h3>Business</h3>
+        <p>A real solar company's team uses it every day for real customers, quotations and follow-ups.</p>
+      </div>
+      <div class="card">
+        <span class="icon">🏢</span>
+        <h3>Product</h3>
+        <p>Any solar company can sign up and use it. Each company sees only its own data.</p>
+      </div>
+      <div class="card">
+        <span class="icon">🎓</span>
+        <h3>Career</h3>
+        <p>A live, tested, documented project showing NestJS, PostgreSQL, AI and DevOps.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUSINESS -->
+  <section id="business">
+    <h2>How the business works</h2>
+    <p class="lead">Every module supports one step of this journey. If a feature does not help this flow, we do not build it yet.</p>
+    <div class="flow">
+      <div class="step"><span class="num">1</span><b>Enquiry</b><small>"I want solar panels" on WhatsApp</small><br><span class="module">WhatsApp</span></div>
+      <div class="step"><span class="num">2</span><b>Save customer</b><small>Name, phone, city</small><br><span class="module">Customers</span></div>
+      <div class="step"><span class="num">3</span><b>Quotation</b><small>Panels, inverter, price → PDF</small><br><span class="module">Quotations</span></div>
+      <div class="step"><span class="num">4</span><b>Follow up</b><small>"Did you decide?"</small><br><span class="module">Follow-ups</span></div>
+      <div class="step"><span class="num">5</span><b>Won → Install</b><small>Customer says yes</small><br><span class="module">Later</span></div>
+    </div>
+  </section>
+
+  <!-- MODULES -->
+  <section id="modules">
+    <h2>The modules</h2>
+    <p class="lead">A module is one part of the app that does one job — like a Laravel package with its own models, services and routes. All modules live in one app.</p>
+    <div class="grid three">
+      <div class="card"><span class="icon">🔐</span><h3>Login</h3><p>Companies, users and roles. The owner sees everything; a salesperson sees their own customers.</p></div>
+      <div class="card"><span class="icon">👥</span><h3>Customers</h3><p>Save, search and assign customers. Track where each one is: new, quoted, won, lost.</p></div>
+      <div class="card"><span class="icon">📦</span><h3>Products</h3><p>What the company sells — panels, inverters, structure, accessories — with prices.</p></div>
+      <div class="card"><span class="icon">🧾</span><h3>Quotations</h3><p>Build a quote from products. Totals are calculated by the server. Download a PDF.</p></div>
+      <div class="card"><span class="icon">⏰</span><h3>Follow-ups</h3><p>Reminders like "call this customer on Friday", and a timeline of everything that happened.</p></div>
+      <div class="card"><span class="icon">💬</span><h3>WhatsApp</h3><p>Incoming messages become customers automatically. Send quotations on WhatsApp.</p></div>
+      <div class="card"><span class="icon">🤖</span><h3>AI Assistant</h3><p>Ask questions in plain words: "Which quotes over 10 kW are still pending?"</p></div>
+      <div class="card"><span class="icon">📊</span><h3>Dashboard</h3><p>How is the business doing? Quotes sent, won, lost, and revenue.</p></div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <h2>Build order</h2>
+    <p class="lead">We build one module at a time. Each one works end to end before we start the next.</p>
+
+    <div class="timeline">
+
+      <div class="phase now">
+        <div class="head"><h3>0. Foundation</h3><span class="badge now">In progress</span><span class="weeks">Weeks 1–2</span></div>
+        <div class="card cols">
+          <div>
+            <h4>Deliver</h4>
+            <ul class="ticked">
+              <li>Git repository and branches</li>
+              <li>NestJS API</li>
+              <li>PostgreSQL in Docker</li>
+              <li>Prisma + first tables</li>
+              <li class="todo">Connect Prisma to NestJS</li>
+            </ul>
+          </div>
+          <div>
+            <h4>You learn</h4>
+            <ul><li>Monorepo and npm workspaces</li><li>Docker basics</li><li>ORM and migrations</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="head"><h3>1. Login</h3><span class="badge next">Next</span><span class="weeks">Week 3</span></div>
+        <div class="card cols">
+          <div>
+            <h4>Deliver</h4>
+            <ul><li>A company signs up</li><li>Owner invites team members</li><li>Login with email and password</li><li>Roles: owner, salesperson</li></ul>
+          </div>
+          <div>
+            <h4>You learn</h4>
+            <ul><li>Password hashing</li><li>JWT (the wristband)</li><li>NestJS guards</li><li>Automatic checks with GitHub Actions</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="head"><h3>2. Customers</h3><span class="badge next">Planned</span><span class="weeks">Week 4</span></div>
+        <div class="card cols">
+          <div>
+            <h4>Deliver</h4>
+            <ul><li>Add, edit, search customers</li><li>Assign to a salesperson</li><li>Status: new, quoted, won, lost</li><li>First screens</li></ul>
+          </div>
+          <div>
+            <h4>You learn</h4>
+            <ul><li>NestJS modules and services</li><li>Input validation</li><li>Pagination and search</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="head"><h3>3. Products &amp; Quotations</h3><span class="badge star">★ Main milestone</span><span class="weeks">Weeks 5–6</span></div>
+        <div class="card cols">
+          <div>
+            <h4>Deliver</h4>
+            <ul><li>Product list with prices</li><li>Create a quotation</li><li>Server calculates totals</li><li>Auto quote numbers</li><li>PDF download</li></ul>
+          </div>
+          <div>
+            <h4>You learn</h4>
+            <ul><li>Database transactions</li><li>Handling money safely</li><li>Generating PDFs</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="milestone">
+        🚀 <b>First deploy — end of week 6.</b> The app goes live on AWS and the first solar company starts using it for real quotations.
+        <br><small>You learn: EC2, Nginx, S3, HTTPS.</small>
+      </div>
+
+      <div class="phase">
+        <div class="head"><h3>4. Follow-ups</h3><span class="badge next">Planned</span><span class="weeks">Week 7</span></div>
+        <div class="card cols">
+          <div><h4>Deliver</h4><ul><li>Reminders</li><li>Activity timeline per customer</li></ul></div>
+          <div><h4>You learn</h4><ul><li>Background jobs (BullMQ)</li><li>Scheduling</li></ul></div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="head"><h3>5. WhatsApp</h3><span class="badge next">Planned</span><span class="weeks">Week 8</span></div>
+        <div class="card cols">
+          <div><h4>Deliver</h4><ul><li>Message → new customer</li><li>Send quotation PDF on WhatsApp</li></ul></div>
+          <div><h4>You learn</h4><ul><li>Webhooks</li><li>Working with external APIs</li></ul></div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="head"><h3>6. AI Assistant</h3><span class="badge next">Planned</span><span class="weeks">Weeks 9–10</span></div>
+        <div class="card cols">
+          <div><h4>Deliver</h4><ul><li>Ask questions about customers, products and quotes</li></ul></div>
+          <div><h4>You learn</h4><ul><li>Embeddings and pgvector</li><li>RAG</li><li>MCP tools</li></ul></div>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="head"><h3>7. Dashboard &amp; polish</h3><span class="badge next">Planned</span><span class="weeks">Weeks 11–12</span></div>
+        <div class="card cols">
+          <div><h4>Deliver</h4><ul><li>Business dashboard</li><li>Monitoring</li><li>Documentation</li></ul></div>
+          <div><h4>You learn</h4><ul><li>Reporting queries</li><li>CloudWatch</li></ul></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why">
+    <h2>Why we build it this way</h2>
+    <p class="lead">Click a decision to see the reason.</p>
+    <div class="grid">
+      <details class="card">
+        <summary>Login comes first</summary>
+        <div class="body">
+          <p>When a salesperson adds a customer, the app must know <b>who</b> added it and <b>which company</b> it belongs to. If login exists first, every module saves this from day one. If we add login later, we must go back and change every module.</p>
+          <div class="laravel">Build <code>Auth::user()</code> first, so every controller can use it from the start.</div>
+        </div>
+      </details>
+      <details class="card">
+        <summary>One app with clear modules (modular monolith)</summary>
+        <div class="body">
+          <p>One app is simple to run and deploy for one developer. Clear walls between modules keep the code tidy, and a module can be split out later if it ever needs to be. Many small separate services (microservices) would be too much work for no benefit now.</p>
+          <div class="laravel">One Laravel app, organised into folders per feature.</div>
+        </div>
+      </details>
+      <details class="card">
+        <summary>Many companies in one app (multi-tenant)</summary>
+        <div class="body">
+          <p>Every table has <code>organization_id</code>. One deployment serves many solar companies, and each sees only its own data. This is what turns a project into a product.</p>
+        </div>
+      </details>
+      <details class="card">
+        <summary>PostgreSQL as the only database</summary>
+        <div class="body">
+          <p>It is free, strict about correct data, and with pgvector it also stores AI data. Business data and AI data live together, so there is less to manage.</p>
+        </div>
+      </details>
+      <details class="card">
+        <summary>Business features before AI</summary>
+        <div class="body">
+          <p>AI is only as good as the data behind it. First we collect real customers and quotations; then the AI can answer questions about them.</p>
+        </div>
+      </details>
+      <details class="card">
+        <summary>Deploy early, not at the end</summary>
+        <div class="body">
+          <p>Problems with servers are cheap to fix early. Real users give real feedback. That is why the first deploy is in week 6, not week 12.</p>
+        </div>
+      </details>
+      <details class="card">
+        <summary>Small, working steps (vertical slices)</summary>
+        <div class="body">
+          <p>Each step goes all the way: database → API → screen. So something useful works at the end of every phase, instead of everything half-done until the end.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- IDEAS -->
+  <section id="ideas">
+    <h2>Key ideas, simply</h2>
+    <p class="lead">The words you will hear most often.</p>
+    <div class="grid two">
+      <div class="card">
+        <h3>JWT — a signed wristband</h3>
+        <p>After login, the server gives you a wristband: "I am the owner of Sunrise Solar" plus a secret stamp. You show it on every request. Nobody can change it, because the stamp would no longer match. It expires after a while.</p>
+      </div>
+      <div class="card">
+        <h3>Authentication vs authorization</h3>
+        <p><b>Authentication:</b> who are you? (login)<br><b>Authorization:</b> what are you allowed to do? (permissions)</p>
+      </div>
+      <div class="card">
+        <h3>Migration</h3>
+        <p>A saved step that changes the database, such as "create the customers table". Like <code>php artisan migrate</code>.</p>
+      </div>
+      <div class="card">
+        <h3>ORM (Prisma)</h3>
+        <p>Lets you use the database with TypeScript code instead of writing SQL by hand. Like Eloquent.</p>
+      </div>
+      <div class="card">
+        <h3>Provider / service (NestJS)</h3>
+        <p>A class that does the work, which NestJS creates once and hands to whoever needs it.</p>
+      </div>
+      <div class="card">
+        <h3>RAG</h3>
+        <p>Before answering, the AI first looks up the right data (customers, quotes, documents), then answers using it — so it answers about <i>your</i> business, not from guessing.</p>
+      </div>
+      <div class="card">
+        <h3>MCP</h3>
+        <p>A standard way to give an AI "tools", such as "find customer" or "create quotation", that it can call safely.</p>
+      </div>
+      <div class="card">
+        <h3>Webhook</h3>
+        <p>Another service calls <i>your</i> API when something happens, e.g. WhatsApp tells us "a new message arrived".</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STACK -->
+  <section id="stack">
+    <h2>Tech stack</h2>
+    <p class="lead">What each tool does in this project.</p>
+    <table>
+      <thead><tr><th>Tool</th><th>Job</th><th>Laravel world</th></tr></thead>
+      <tbody>
+        <tr><td>NestJS</td><td>The backend API framework</td><td>Laravel</td></tr>
+        <tr><td>TypeScript</td><td>JavaScript with types</td><td>PHP with strict types</td></tr>
+        <tr><td>PostgreSQL</td><td>The database</td><td>MySQL</td></tr>
+        <tr><td>Prisma</td><td>Talks to the database; migrations</td><td>Eloquent + migrations</td></tr>
+        <tr><td>Docker</td><td>Runs PostgreSQL the same way on every machine</td><td>Laragon / Sail</td></tr>
+        <tr><td>pgvector</td><td>Stores AI data inside PostgreSQL</td><td>—</td></tr>
+        <tr><td>BullMQ</td><td>Background jobs (reminders)</td><td>Laravel Queues</td></tr>
+        <tr><td>Frontend</td><td>The screens — to be chosen before Phase 2</td><td>Blade / React</td></tr>
+        <tr><td>AWS + Nginx</td><td>Where the app runs online</td><td>Forge / shared hosting</td></tr>
+        <tr><td>GitHub Actions</td><td>Runs checks and deploys automatically</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>How the pieces connect</h2>
+    <p class="lead">One request, from a click to the database and back.</p>
+<pre class="diagram">  Browser / phone
+        │  "show my customers"  + JWT wristband
+        ▼
+  NestJS API ── checks the wristband ── who? which company? which role?
+        │
+        ▼
+  Customers module ── asks Prisma for customers of THIS company only
+        │
+        ▼
+  PostgreSQL (in Docker) ── returns the rows
+        │
+        ▼
+  Back to the screen</pre>
+  </section>
+
+</main>
+
+<footer>
+  SolarDesk AI · Roadmap · Last updated December 2026 — update the badges as each phase finishes.
+</footer>
+
+</body>
+</html>
