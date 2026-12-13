@@ -5,6 +5,7 @@
     "apps/*"
   ],
   "overrides": {
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "effect": "^3.22.6"
   }
 }
