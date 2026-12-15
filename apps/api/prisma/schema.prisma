@@ -22,8 +22,69 @@ model Organization {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   customers Customer[]
+  members   OrganizationMember[]
 
   @@map("organizations")
+}
+
+/// What a member may do inside one organization.
+enum MemberRole {
+  SUPER_ADMIN // the company head: manages users
+  ADMIN
+  MEMBER
+  CLIENT
+
+  @@map("member_role")
+}
+
+enum MemberStatus {
+  ACTIVE
+  DISABLED
+
+  @@map("member_status")
+}
+
+/// A person who can log in. One account per email across the system;
+/// the same person can be a member of several organizations.
+model User {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  name               String
+  /// Always stored lowercase (enforced by a CHECK constraint in the migration).
+  email              String   @unique
+  passwordHash       String   @map("password_hash")
+  /// True when an admin set the first password; the user should change it.
+  mustChangePassword Boolean  @default(false) @map("must_change_password")
+  /// Goes up on every password change, which invalidates older login tokens.
+  tokenVersion       Int      @default(0) @map("token_version")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships OrganizationMember[]
+
+  @@map("users")
+}
+
+/// Links a user to an organization, with the user's role in that organization.
+model OrganizationMember {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  role           MemberRole
+  status         MemberStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // A user is a member of an organization only once.
+  @@unique([organizationId, userId])
+  // Lets future tables point to (member, organization) so the member is always
+  // in the same organization as the row that references it.
+  @@unique([id, organizationId])
+  // At login: "which organizations is this user in?"
+  @@index([userId])
+  @@map("organization_members")
 }
 
 /// A person or business the organization sells to.
