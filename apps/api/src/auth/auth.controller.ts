@@ -10,6 +10,7 @@ import {
   ResetPasswordDto,
   SignupDto,
   VerifyEmailDto,
+  VerifyEmailLinkDto,
 } from './dto/auth.dto.js';
 
 // At most 10 attempts per minute from one IP address on password, code and
@@ -37,6 +38,14 @@ export class AuthController {
   @HttpCode(200)
   verifyEmail(@Body() dto: VerifyEmailDto) {
     return this.auth.verifyEmail(dto);
+  }
+
+  @Public()
+  @Throttle(SENSITIVE_ROUTE_LIMIT)
+  @Post('verify-email-link')
+  @HttpCode(200)
+  verifyEmailLink(@Body() dto: VerifyEmailLinkDto) {
+    return this.auth.verifyEmailLink(dto);
   }
 
   @Public()

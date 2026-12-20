@@ -31,8 +31,8 @@ export function LoginPage() {
       // Right password, but the email is not verified yet: the API has sent
       // a code, so go to the code screen.
       if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
-        navigate(`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`, {
-          state: { notice: err.message },
+        navigate('/verify-email', {
+          state: { email: email.trim().toLowerCase(), notice: err.message },
         })
         return
       }

@@ -81,7 +81,7 @@ per email across the system, and the same person can be a member of several orga
 | password_hash | text | Argon2id hash; never returned by the API |
 | must_change_password | boolean | true when an admin set a temporary password |
 | token_version | int | +1 on every password change; tokens carrying an older value are rejected |
-| email_verified_at | timestamptz(3), nullable | Set by the sign-up code or a reset link. Null = locked: login only sends a new code. Existing users were set to `created_at` by the migration |
+| email_verified_at | timestamptz(3), nullable | Set by the sign-up code, a confirm link (with the password) or a reset link. Null = locked: login only sends a new email. Existing users were set to `created_at` by the migration |
 | created_at, updated_at | timestamptz(3) | |
 
 ### auth_tokens (Phase 1)
@@ -92,17 +92,17 @@ Not tenant-owned (belongs to a user).
 |---|---|---|
 | id | UUID | PK |
 | user_id | UUID | FK → users.id, `ON DELETE CASCADE` (tokens are useless without their user) |
-| purpose | enum `auth_token_purpose` | `VERIFY_EMAIL` (6-digit code), `RESET_PASSWORD` (link secret) |
+| purpose | enum `auth_token_purpose` | `VERIFY_EMAIL` (6-digit code), `VERIFY_EMAIL_LINK` (link secret, sent in the same email), `RESET_PASSWORD` (link secret) |
 | token_hash | text | HMAC-SHA256 of the secret, keyed with the server secret. The plain code/link is never stored |
 | attempts | int | Wrong guesses; CHECK `attempts >= 0`; a code stops working after 5 |
-| expires_at | timestamptz(3) | 15 minutes for codes, 30 for reset links |
-| used_at | timestamptz(3), nullable | Set when used, or when a newer token of the same kind replaces it |
+| expires_at | timestamptz(3) | 15 minutes for codes, 24 hours for confirm links, 30 minutes for reset links |
+| used_at | timestamptz(3), nullable | Set when used, or when a newer token of the same kind replaces it. Older confirm links stay valid until the email is confirmed |
 | created_at | timestamptz(3) | Also used for the 1-per-minute resend limit |
 
 | Index | Why |
 |---|---|
 | `(user_id, purpose, created_at DESC)` | "Newest code of this kind for this user" (verify, resend limit) |
-| `(token_hash)` | Opening a reset link finds the token by its hash |
+| `(token_hash)` | Opening a confirm or reset link finds the token by its hash |
 
 Rules:
 - Why a keyed hash: a 6-digit code has only 1,000,000 values, so a plain SHA-256 could be

@@ -4,6 +4,7 @@ import { AppLayout } from '@/components/app-layout'
 import { AuthLayout } from '@/components/auth-layout'
 import { useAuth } from '@/lib/auth-context'
 import { ChangePasswordPage } from '@/pages/change-password-page'
+import { ConfirmEmailPage } from '@/pages/confirm-email-page'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
 import { LoginPage } from '@/pages/login-page'
@@ -25,6 +26,9 @@ export default function App() {
           </Route>
         </Route>
         {/* Works signed in or out: the emailed link always wins. */}
+        <Route element={<AuthLayout />}>
+          <Route path="/confirm-email" element={<ConfirmEmailPage />} />
+        </Route>
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<OnlyWhenLoggedIn />}>
           <Route path="/change-password" element={<ChangePasswordPage />} />

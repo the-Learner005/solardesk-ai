@@ -27,9 +27,9 @@ Backend (`apps/api`):
       or links an existing account without touching its password
 - [x] Company access checked on every `/organizations/:orgId/...` request (membership + role)
 - [x] Input validation (DTOs), rate limits per IP (sign-up 5 per minute, other auth routes 10)
-- [x] Email verification: sign-up (and an added member's first login) emails a 6-digit code;
-      the account is locked until it is entered. Max 5 wrong tries per code, 15 minutes,
-      new code at most once a minute (migration `add_email_verification_and_password_reset`)
+- [x] Email verification: sign-up (and an added member's first login) emails a link
+      (24 hours, needs the password) and a 6-digit code (15 minutes, max 5 wrong tries); the
+      account is locked until one is used. New email at most once a minute
 - [x] Forgot / reset password: emailed one-time link (30 minutes); same answer whether or not
       the email exists; resetting signs out every device and also verifies the email
 - [x] Email sending with Nodemailer over SMTP; Mailpit (fake inbox) in Docker for development
@@ -38,7 +38,7 @@ Backend (`apps/api`):
 Frontend (`apps/web`):
 - [x] React + Vite + Tailwind + shadcn/ui, solar dark theme (see ARCHITECTURE.md)
 - [x] Sign-up, login, change password (forced when an admin set a temporary password)
-- [x] Verify-email (code) page, forgot-password page, reset-password page (mobile-first)
+- [x] Verify-email (code) page, confirm-email (link) page, forgot-password page, reset-password page (mobile-first)
 - [x] App frame: sidebar with company switcher on desktop; top bar + bottom tabs on phones
 - [x] Dashboard (welcome, role, get-started cards) and Team page (list + add member)
 

@@ -12,6 +12,9 @@ import { NormalizeEmail, Trim } from '../../common/transforms.js';
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
 
+// The secret in an emailed link: 43 characters of base64url.
+const LINK_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
 export class SignupDto {
   @Trim()
   @IsString()
@@ -67,10 +70,20 @@ export class VerifyEmailDto {
   code: string;
 }
 
-export class ResetPasswordDto {
-  // The secret from the reset link: 43 characters of base64url.
+export class VerifyEmailLinkDto {
   @IsString()
-  @Matches(/^[A-Za-z0-9_-]{43}$/, { message: 'This reset link is not valid' })
+  @Matches(LINK_TOKEN, { message: 'This link is not valid' })
+  token: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(PASSWORD_MAX)
+  password: string;
+}
+
+export class ResetPasswordDto {
+  @IsString()
+  @Matches(LINK_TOKEN, { message: 'This reset link is not valid' })
   token: string;
 
   @IsString()

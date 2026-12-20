@@ -67,6 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async verifyEmail(email, code) {
         applySession(await api<Session>('/auth/verify-email', { body: { email, code } }), true)
       },
+      async verifyEmailLink(token, password) {
+        applySession(
+          await api<Session>('/auth/verify-email-link', { body: { token, password } }),
+          true,
+        )
+      },
       async resendCode(email) {
         await api('/auth/resend-code', { body: { email } })
       },

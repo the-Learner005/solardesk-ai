@@ -2,6 +2,7 @@ import {
   APP_NAME,
   button,
   codeBox,
+  divider,
   emailLayout,
   greeting,
   note,
@@ -12,37 +13,50 @@ import type { MailMessage } from '../mail/mail.service.js';
 // The words of the auth emails, kept apart from the logic and the design.
 // Each email also has a plain-text version, for programs that show no HTML.
 
-export function verificationCodeEmail(
-  to: string,
-  name: string,
-  code: string,
-  minutesValid: number,
-): MailMessage {
-  const intro = `Enter this code in ${APP_NAME} to confirm that this email address is yours.`;
-  const validity = `The code works once, for ${minutesValid} minutes.`;
-  const advice = `${APP_NAME} will never ask for it by phone, message or email. If you did not request it, ignore this email: nobody can open the account without the code.`;
+/** One email, two ways: the link for later, the code for right now. */
+export function verificationEmail(mail: {
+  to: string;
+  name: string;
+  link: string;
+  linkHours: number;
+  code: string;
+  codeMinutes: number;
+}): MailMessage {
+  const { to, name, link, code } = mail;
+  const intro = `Confirm that this email address is yours to start using ${APP_NAME}. You will need your password.`;
+  const linkValidity = `The link works for ${mail.linkHours} hours.`;
+  const orCode = `Still have the ${APP_NAME} page open? Enter this code there instead. It works for ${mail.codeMinutes} minutes.`;
+  const later = `If both have expired, sign in to ${APP_NAME} and we will send you a new email.`;
+  const advice = `${APP_NAME} will never ask for this link or code by phone, message or email. If you did not sign up, ignore this email and nothing will happen.`;
   const reason = `You received this because ${to} was used to sign up or sign in to ${APP_NAME}.`;
 
   return {
     to,
-    subject: `Your ${APP_NAME} verification code`,
+    subject: `Confirm your email for ${APP_NAME}`,
     text: plainText([
       greeting(name),
       intro,
+      `Confirm my email:\n${link}`,
+      linkValidity,
+      orCode,
       code,
-      validity,
-      `Keep this code private. ${advice}`,
+      later,
+      `Keep this email private. ${advice}`,
       reason,
     ]),
     html: emailLayout({
-      preview: `Confirm your email address. ${validity}`,
+      preview: `One last step to start using ${APP_NAME}.`,
       heading: 'Confirm your email address',
       body: [
         paragraph(greeting(name)),
         paragraph(intro),
+        button('Confirm my email', link),
+        paragraph(linkValidity),
+        divider(),
+        paragraph(orCode),
         codeBox(code),
-        paragraph(validity),
-        note('Keep this code private', advice),
+        paragraph(later),
+        note('Keep this email private', advice),
       ].join('\n'),
       reason,
     }),

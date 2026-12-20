@@ -71,6 +71,7 @@ model User {
 /// What an emailed secret is for.
 enum AuthTokenPurpose {
   VERIFY_EMAIL // 6-digit sign-up code
+  VERIFY_EMAIL_LINK // secret in the "confirm my email" link, sent with the code
   RESET_PASSWORD // secret in a "forgot password" link
 
   @@map("auth_token_purpose")

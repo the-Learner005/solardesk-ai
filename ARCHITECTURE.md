@@ -81,7 +81,7 @@ solardesk-ai/
 |---|---|
 | `AppModule` | Root. Loads config, throttling, Prisma, Auth, Organizations. Registers the global guards (rate limit, then login check) and the global `ValidationPipe`. |
 | `PrismaModule` | `@Global()` module exporting `PrismaService` (connects on startup with `SELECT 1`). |
-| `AuthModule` | `POST /auth/signup`, `/verify-email`, `/resend-code`, `/login`, `/forgot-password`, `/reset-password`, `/change-password`; `GET /auth/me`. `PasswordService` (Argon2id), `AuthTokensService` (emailed codes and reset links, stored as HMAC hashes), JWT setup. |
+| `AuthModule` | `POST /auth/signup`, `/verify-email`, `/verify-email-link`, `/resend-code`, `/login`, `/forgot-password`, `/reset-password`, `/change-password`; `GET /auth/me`. `PasswordService` (Argon2id), `AuthTokensService` (emailed codes, confirm links and reset links, stored as HMAC hashes), JWT setup. |
 | `MailModule` | `@Global()`; `MailService` sends email over SMTP with Nodemailer. Development: Mailpit (http://localhost:8025). Auth emails are sent in the background so response times do not reveal which emails have accounts. |
 | `JwtAuthGuard` (global) | Every route needs a valid token unless marked `@Public()`. Checks the token's `tv` against `users.token_version`. |
 | `OrganizationsModule` | `POST /organizations`, `GET /organizations/:orgId`, `GET`/`POST /organizations/:orgId/members`. |
@@ -122,7 +122,7 @@ request alone (PROJECT_RULES §3, §4).
 ## 6. Frontend (built)
 
 - **Routing:** `/login`, `/signup`, `/verify-email`, `/forgot-password` (only when logged out);
-  `/team`, `/change-password` (only when logged in); `/reset-password` (always). `/` is the
+  `/team`, `/change-password` (only when logged in); `/confirm-email`, `/reset-password` (always; opened from emails). `/` is the
   dashboard; visitors are sent to `/login`, which is the first screen of the app. A user with a temporary password is sent to `/change-password` first.
 - **Auth state:** `AuthProvider` loads `/auth/me` on start, keeps the user, their companies and
   the active company (saved in localStorage). Any 401 logs the user out.

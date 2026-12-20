@@ -1,6 +1,6 @@
 import { ArrowRight, Loader2, MailCheck } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { APP_NAME } from '@/lib/brand'
 import { FormError } from '@/components/form-error'
@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/lib/auth-context'
 
-// The API sends at most one code per minute; the button waits the same time.
+// The API sends at most one email per minute; the button waits the same time.
 const RESEND_WAIT_SECONDS = 60
 
 /** Step 2 of sign-up (and first login of an added member): enter the emailed code. */
@@ -17,9 +17,9 @@ export function VerifyEmailPage() {
   const { verifyEmail, resendCode } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [params] = useSearchParams()
-  const email = params.get('email') ?? ''
-  const notice = (location.state as { notice?: string } | null)?.notice
+  // Comes with the navigation, not in the address: an email is personal, and
+  // addresses end up in logs and browser history. It survives a refresh.
+  const { email = '', notice } = (location.state ?? {}) as { email?: string; notice?: string }
 
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -58,7 +58,7 @@ export function VerifyEmailPage() {
     try {
       await resendCode(email)
       setCode('')
-      toast.success(`If ${email} still needs a code, a new one is on its way.`)
+      toast.success(`If ${email} still needs confirming, a new email is on its way.`)
     } catch (err) {
       setError((err as Error).message)
     }
@@ -72,9 +72,9 @@ export function VerifyEmailPage() {
       <div className="mt-5 flex flex-col gap-1.5">
         <h1 className="text-2xl font-semibold text-foreground">Check your email</h1>
         <p className="text-sm text-muted-foreground">
-          We sent a 6-digit code to{' '}
-          <span className="font-medium break-all text-foreground">{email}</span>. It works for 15
-          minutes.
+          We sent a link and a 6-digit code to{' '}
+          <span className="font-medium break-all text-foreground">{email}</span>. Enter the code
+          here within 15 minutes, or open the link any time in the next 24 hours.
         </p>
       </div>
 
@@ -116,7 +116,7 @@ export function VerifyEmailPage() {
           disabled={waitSeconds > 0}
           onClick={onResend}
         >
-          {waitSeconds > 0 ? `send a new code in ${waitSeconds}s` : 'send a new code'}
+          {waitSeconds > 0 ? `send a new email in ${waitSeconds}s` : 'send a new email'}
         </Button>
       </div>
 

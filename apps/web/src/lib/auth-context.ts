@@ -12,7 +12,7 @@ export interface AuthContextValue {
   activeOrganization: OrganizationSummary | undefined
   selectOrganization: (organizationId: string) => void
   login: (email: string, password: string, remember: boolean) => Promise<void>
-  /** Creates the account (still locked) and emails a 6-digit code. */
+  /** Creates the account (still locked) and emails a link and a 6-digit code. */
   signup: (input: {
     organizationName: string
     name: string
@@ -21,6 +21,8 @@ export interface AuthContextValue {
   }) => Promise<{ email: string }>
   /** Enters the emailed code: unlocks the account and logs in. */
   verifyEmail: (email: string, code: string) => Promise<void>
+  /** Confirms the email from the emailed link, with the password, and logs in. */
+  verifyEmailLink: (token: string, password: string) => Promise<void>
   resendCode: (email: string) => Promise<void>
   /** Emails a reset link if the email has an account. */
   forgotPassword: (email: string) => Promise<void>

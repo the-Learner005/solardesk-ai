@@ -10,8 +10,14 @@ import { JwtService } from '@nestjs/jwt';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import { MailService } from '../mail/mail.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { passwordResetEmail, verificationCodeEmail } from './auth-emails.js';
-import { AuthTokensService, MAX_CODE_ATTEMPTS } from './auth-tokens.service.js';
+import { passwordResetEmail, verificationEmail } from './auth-emails.js';
+import {
+  AuthTokensService,
+  MAX_CODE_ATTEMPTS,
+  RESET_LINK_MINUTES,
+  VERIFY_CODE_MINUTES,
+  VERIFY_LINK_HOURS,
+} from './auth-tokens.service.js';
 import type { TokenPayload } from './auth.types.js';
 import type {
   ChangePasswordDto,
@@ -20,6 +26,7 @@ import type {
   ResetPasswordDto,
   SignupDto,
   VerifyEmailDto,
+  VerifyEmailLinkDto,
 } from './dto/auth.dto.js';
 import { PasswordService } from './password.service.js';
 
@@ -52,7 +59,7 @@ export class AuthService {
   /**
    * A new company signs up: creates the user, the organization and a
    * SUPER_ADMIN membership together. The account stays locked until the
-   * user enters the 6-digit code we email them.
+   * user opens the link or enters the 6-digit code we email them.
    */
   async signup(dto: SignupDto) {
     const passwordHash = await this.passwords.hash(dto.password);
@@ -83,7 +90,7 @@ export class AuthService {
       throw error;
     }
 
-    await this.sendVerificationCode(user);
+    await this.sendVerificationEmail(user);
     return { email: user.email, verificationRequired: true as const };
   }
 
@@ -108,13 +115,13 @@ export class AuthService {
     }
 
     // Checked only after the right password, so it reveals nothing to a
-    // stranger. A fresh code goes out (at most once a minute).
+    // stranger. A fresh email goes out (at most once a minute).
     if (!user.emailVerifiedAt) {
-      await this.sendVerificationCode(user);
+      await this.sendVerificationEmail(user);
       throw new ForbiddenException({
         statusCode: 403,
         error: 'EMAIL_NOT_VERIFIED',
-        message: `Please verify your email. We sent a 6-digit code to ${user.email}.`,
+        message: `Please confirm your email. We sent a link and a code to ${user.email}.`,
       });
     }
 
@@ -177,22 +184,8 @@ export class AuthService {
       throw invalid;
     }
 
-    // 5. Use the code and unlock the account together. "usedAt: null" in the
-    // WHERE makes the code single-use, even for two requests at once.
-    const verified = await this.prisma.$transaction(async (tx) => {
-      const used = await tx.authToken.updateMany({
-        where: { id: token.id, usedAt: null },
-        data: { usedAt: new Date() },
-      });
-      if (used.count === 0) {
-        return null;
-      }
-      return tx.user.update({
-        where: { id: user.id },
-        data: { emailVerifiedAt: new Date() },
-        select: { ...PUBLIC_USER, tokenVersion: true },
-      });
-    });
+    // 5. Use the code and unlock the account together.
+    const verified = await this.unlock(token.id, user.id);
     if (!verified) {
       throw invalid;
     }
@@ -201,14 +194,54 @@ export class AuthService {
     return this.session(verified);
   }
 
-  /** Sends a new sign-up code. Same answer whether or not the email has an account. */
+  /**
+   * Confirms the email from the link in it, and logs the user in. The link
+   * alone is not enough: a stranger can sign up with someone else's address,
+   * and that person must not unlock the stranger's account with one click.
+   * Only the password shows that both are the same person. It also means an
+   * email scanner that opens the link changes nothing.
+   */
+  async verifyEmailLink(dto: VerifyEmailLinkDto) {
+    const invalid = new BadRequestException(
+      'This link has expired or was already used. Sign in: if your email still needs confirming, we send you a new one.',
+    );
+
+    const token = await this.prisma.authToken.findFirst({
+      where: {
+        tokenHash: this.tokens.hash('VERIFY_EMAIL_LINK', dto.token),
+        purpose: 'VERIFY_EMAIL_LINK',
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+        user: { emailVerifiedAt: null },
+      },
+      select: {
+        id: true,
+        user: { select: { id: true, passwordHash: true } },
+      },
+    });
+    if (!token) {
+      throw invalid;
+    }
+    // A wrong password does not use up the link.
+    if (!(await this.passwords.verify(token.user.passwordHash, dto.password))) {
+      throw new BadRequestException('The password is incorrect');
+    }
+
+    const user = await this.unlock(token.id, token.user.id);
+    if (!user) {
+      throw invalid;
+    }
+    return this.session(user);
+  }
+
+  /** Sends a new confirmation email. Same answer whether or not the email has an account. */
   async resendVerificationCode(dto: EmailDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
       select: { id: true, name: true, email: true, emailVerifiedAt: true },
     });
     if (user && !user.emailVerifiedAt) {
-      await this.sendVerificationCode(user);
+      await this.sendVerificationEmail(user);
     }
     return EMAIL_SENT_IF_ACCOUNT;
   }
@@ -224,9 +257,9 @@ export class AuthService {
       if (issued) {
         // After the '#', so browsers never send the secret to any server:
         // it cannot end up in access logs.
-        const link = `${this.webAppUrl}/reset-password#token=${issued.secret}`;
+        const link = `${this.webAppUrl}/reset-password#token=${issued.RESET_PASSWORD}`;
         this.mail.sendInBackground(
-          passwordResetEmail(user.email, user.name, link, issued.minutesValid),
+          passwordResetEmail(user.email, user.name, link, RESET_LINK_MINUTES),
         );
       }
     }
@@ -340,21 +373,55 @@ export class AuthService {
       );
   }
 
-  /** Emails a new code, unless one was sent less than a minute ago. */
-  private async sendVerificationCode(user: {
+  /**
+   * Uses the code or link and unlocks the account, both or neither.
+   * "usedAt: null" in the WHERE makes it single-use, even for two requests at
+   * once. Returns null when it was already used.
+   */
+  private unlock(tokenId: string, userId: string) {
+    const now = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const used = await tx.authToken.updateMany({
+        where: { id: tokenId, usedAt: null },
+        data: { usedAt: now },
+      });
+      if (used.count === 0) {
+        return null;
+      }
+      return tx.user.update({
+        where: { id: userId },
+        data: { emailVerifiedAt: now },
+        select: { ...PUBLIC_USER, tokenVersion: true },
+      });
+    });
+  }
+
+  /** Emails a link and a code, unless that happened less than a minute ago. */
+  private async sendVerificationEmail(user: {
     id: string;
     name: string;
     email: string;
   }) {
-    const issued = await this.tokens.issue(user.id, 'VERIFY_EMAIL');
+    const issued = await this.tokens.issue(
+      user.id,
+      'VERIFY_EMAIL',
+      'VERIFY_EMAIL_LINK',
+    );
     if (issued) {
+      // The address is only there so the page can show it.
+      const parts = new URLSearchParams({
+        token: issued.VERIFY_EMAIL_LINK,
+        email: user.email,
+      });
       this.mail.sendInBackground(
-        verificationCodeEmail(
-          user.email,
-          user.name,
-          issued.secret,
-          issued.minutesValid,
-        ),
+        verificationEmail({
+          to: user.email,
+          name: user.name,
+          link: `${this.webAppUrl}/confirm-email#${parts}`,
+          linkHours: VERIFY_LINK_HOURS,
+          code: issued.VERIFY_EMAIL,
+          codeMinutes: VERIFY_CODE_MINUTES,
+        }),
       );
     }
   }

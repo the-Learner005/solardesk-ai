@@ -68,14 +68,24 @@ export function mailsTo(email: string): MailMessage[] {
 
 /** The 6-digit code from the newest sign-up email to this address. */
 export function latestCode(email: string): string {
-  const mail = mailsTo(email).findLast((m) =>
-    m.subject.endsWith('verification code'),
-  );
+  const mail = mailsTo(email).findLast((m) => m.subject.startsWith('Confirm'));
   const code = mail?.text.match(/^(\d{6})$/m)?.[1];
   if (!code) {
     throw new Error(`No verification code was emailed to ${email}`);
   }
   return code;
+}
+
+/** The secret from the newest "confirm my email" link to this address. */
+export function latestConfirmToken(email: string): string {
+  const mail = mailsTo(email).findLast((m) => m.subject.startsWith('Confirm'));
+  const token = mail?.text.match(
+    /\/confirm-email#token=([A-Za-z0-9_-]{43})&/,
+  )?.[1];
+  if (!token) {
+    throw new Error(`No confirm link was emailed to ${email}`);
+  }
+  return token;
 }
 
 /** The secret from the newest password-reset email to this address. */

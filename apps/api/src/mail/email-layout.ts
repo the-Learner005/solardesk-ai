@@ -81,6 +81,11 @@ export function button(label: string, url: string): string {
 <p style="margin:0 0 20px;font-size:13px;color:#536177">If the button does not work, copy this address into your browser:<br><a href="${href}" style="color:#1a5f96;word-break:break-all">${href}</a></p>`;
 }
 
+/** A thin line between two parts of an email. */
+export function divider(): string {
+  return '<div style="border-top:1px solid #dce1ee;margin:24px 0;font-size:0;line-height:0">&nbsp;</div>';
+}
+
 /** The security advice at the end of an email. */
 export function note(title: string, text: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px">

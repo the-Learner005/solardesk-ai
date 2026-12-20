@@ -27,8 +27,8 @@ export function SignupPage() {
     setSubmitting(true)
     try {
       const { email } = await signup(form)
-      // The account is locked until the emailed code is entered.
-      navigate(`/verify-email?email=${encodeURIComponent(email)}`, { replace: true })
+      // The account is locked until the emailed link or code is used.
+      navigate('/verify-email', { replace: true, state: { email } })
     } catch (err) {
       setError((err as Error).message)
       setSubmitting(false)

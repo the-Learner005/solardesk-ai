@@ -11,18 +11,21 @@ import { PrismaService } from '../prisma/prisma.service.js';
 
 /** How long each secret works, and how often a new one may be sent. */
 export const VERIFY_CODE_MINUTES = 15;
+export const VERIFY_LINK_HOURS = 24;
 export const RESET_LINK_MINUTES = 30;
 export const MAX_CODE_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 60_000;
 
 const MINUTES_VALID: Record<AuthTokenPurpose, number> = {
   VERIFY_EMAIL: VERIFY_CODE_MINUTES,
+  // Far too long to guess, so it can live longer than the 6-digit code.
+  VERIFY_EMAIL_LINK: VERIFY_LINK_HOURS * 60,
   RESET_PASSWORD: RESET_LINK_MINUTES,
 };
 
 /**
- * Creates and checks the secrets we email: 6-digit sign-up codes and
- * password-reset link tokens.
+ * Creates and checks the secrets we email: 6-digit sign-up codes,
+ * and the tokens in confirm-email and password-reset links.
  *
  * Only a keyed hash (HMAC-SHA256 with the server secret) is stored. A plain
  * SHA-256 of a 6-digit code could be reversed by trying all 1,000,000 codes;
@@ -55,19 +58,27 @@ export class AuthTokensService {
   }
 
   /**
-   * Creates a new secret for the user and cancels their older unused ones of
-   * the same kind. Returns null when one was sent less than a minute ago,
-   * so nobody can flood a person's inbox.
+   * Creates new secrets for one email, one per purpose. Returns null when the
+   * last one went out less than a minute ago, so nobody can flood a person's
+   * inbox.
+   *
+   * Older codes and reset links stop working. Older confirm links do not:
+   * someone who comes back later may open any of the emails they received,
+   * and once the account is confirmed all of them are refused.
    */
-  async issue(
+  async issue<P extends AuthTokenPurpose>(
     userId: string,
-    purpose: AuthTokenPurpose,
-  ): Promise<{ secret: string; minutesValid: number } | null> {
-    const secret =
-      purpose === 'VERIFY_EMAIL'
-        ? randomInt(0, 1_000_000).toString().padStart(6, '0')
-        : randomBytes(32).toString('base64url');
+    ...purposes: P[]
+  ): Promise<Record<P, string> | null> {
     const now = new Date();
+    const secrets = Object.fromEntries(
+      purposes.map((purpose) => [
+        purpose,
+        purpose === 'VERIFY_EMAIL'
+          ? randomInt(0, 1_000_000).toString().padStart(6, '0')
+          : randomBytes(32).toString('base64url'),
+      ]),
+    ) as Record<P, string>;
 
     const issued = await this.prisma.$transaction(async (tx) => {
       // Lock this user's row until the transaction ends: two requests at the
@@ -75,7 +86,7 @@ export class AuthTokensService {
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
 
       const latest = await tx.authToken.findFirst({
-        where: { userId, purpose },
+        where: { userId, purpose: { in: purposes } },
         orderBy: { createdAt: 'desc' },
         select: { createdAt: true },
       });
@@ -87,22 +98,26 @@ export class AuthTokensService {
       }
 
       await tx.authToken.updateMany({
-        where: { userId, purpose, usedAt: null },
+        where: {
+          userId,
+          purpose: { in: purposes, not: 'VERIFY_EMAIL_LINK' },
+          usedAt: null,
+        },
         data: { usedAt: now },
       });
-      await tx.authToken.create({
-        data: {
+      await tx.authToken.createMany({
+        data: purposes.map((purpose) => ({
           userId,
           purpose,
-          tokenHash: this.hash(purpose, secret),
+          tokenHash: this.hash(purpose, secrets[purpose]),
           expiresAt: new Date(now.getTime() + MINUTES_VALID[purpose] * 60_000),
           // Same clock as the cooldown check above.
           createdAt: now,
-        },
+        })),
       });
       return true;
     });
 
-    return issued ? { secret, minutesValid: MINUTES_VALID[purpose] } : null;
+    return issued ? secrets : null;
   }
 }
