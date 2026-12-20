@@ -31,7 +31,6 @@ export interface AuthContextValue {
   /** Sets a new password from a reset link and logs in. */
   resetPassword: (token: string, newPassword: string) => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
-  createOrganization: (input: { name: string; city: string; address: string }) => Promise<void>
   logout: () => void
 }
 

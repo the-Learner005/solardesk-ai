@@ -7,15 +7,12 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
-  Plus,
   Receipt,
   UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
-import { CreateOrganizationDialog } from '@/components/create-organization-dialog'
 import { Logo } from '@/components/logo'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -99,47 +96,48 @@ export function AppSidebar() {
   )
 }
 
+/** The company being worked in. A menu only for people who belong to several. */
 function OrganizationSwitcher() {
   const { organizations, activeOrganization, selectOrganization } = useSession()
-  const [creating, setCreating] = useState(false)
   if (!activeOrganization) return null
 
-  return (
+  const box =
+    'flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-2.5 py-2 text-left'
+  const current = (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger className="flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-2.5 py-2 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
-            {initials(activeOrganization.name)}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm font-semibold text-white">{activeOrganization.name}</span>
-            <span className="text-xs text-sidebar-foreground">{ROLE_LABELS[activeOrganization.role]}</span>
-          </span>
-          <ChevronsUpDown className="size-4 text-sidebar-foreground" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-60">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">Your companies</DropdownMenuLabel>
-          {organizations.map((org) => (
-            <DropdownMenuItem key={org.id} onSelect={() => selectOrganization(org.id)} className="gap-2.5">
-              <span className="flex size-6 items-center justify-center rounded bg-secondary text-[0.65rem] font-semibold">
-                {initials(org.name)}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate">{org.name}</span>
-                <span className="text-xs text-muted-foreground">{ROLE_LABELS[org.role]}</span>
-              </span>
-              {org.id === activeOrganization.id ? <Check className="text-link" /> : null}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreating(true)} className="gap-2.5">
-            <Plus />
-            New company
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <CreateOrganizationDialog open={creating} onOpenChange={setCreating} />
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
+        {initials(activeOrganization.name)}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-semibold text-white">{activeOrganization.name}</span>
+        <span className="text-xs text-sidebar-foreground">{ROLE_LABELS[activeOrganization.role]}</span>
+      </span>
     </>
+  )
+  if (organizations.length === 1) return <div className={box}>{current}</div>
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={`${box} outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring`}>
+        {current}
+        <ChevronsUpDown className="size-4 text-sidebar-foreground" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-60">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">Your companies</DropdownMenuLabel>
+        {organizations.map((org) => (
+          <DropdownMenuItem key={org.id} onSelect={() => selectOrganization(org.id)} className="gap-2.5">
+            <span className="flex size-6 items-center justify-center rounded bg-secondary text-[0.65rem] font-semibold">
+              {initials(org.name)}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">{org.name}</span>
+              <span className="text-xs text-muted-foreground">{ROLE_LABELS[org.role]}</span>
+            </span>
+            {org.id === activeOrganization.id ? <Check className="text-link" /> : null}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

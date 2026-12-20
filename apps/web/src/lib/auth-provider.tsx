@@ -92,13 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }),
         )
       },
-      async createOrganization(input) {
-        const created = await api<OrganizationSummary>('/organizations', { body: input })
-        await refresh()
-        selectOrganization(created.id)
-      },
     }),
-    [state, activeOrganization, selectOrganization, logout, applySession, refresh],
+    [state, activeOrganization, selectOrganization, logout, applySession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

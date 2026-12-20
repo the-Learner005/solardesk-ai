@@ -6,31 +6,11 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { NormalizeEmail, SingleLine, Trim } from '../../common/transforms.js';
+import { NormalizeEmail, Trim } from '../../common/transforms.js';
 import type { MemberRole } from '../../generated/prisma/enums.js';
 
-export class CreateOrganizationDto {
-  @Trim()
-  @IsString()
-  @MinLength(2)
-  @MaxLength(120)
-  name: string;
-
-  @SingleLine()
-  @IsString()
-  @MinLength(2)
-  @MaxLength(80)
-  city: string;
-
-  @SingleLine()
-  @IsString()
-  @MinLength(5)
-  @MaxLength(250)
-  address: string;
-}
-
-// SUPER_ADMIN is not here on purpose: that role comes only from creating
-// the organization.
+// SUPER_ADMIN is not here on purpose: each company has one, the person
+// who signed it up.
 export const ASSIGNABLE_ROLES = ['ADMIN', 'MEMBER', 'CLIENT'] as const;
 
 export class AddMemberDto {

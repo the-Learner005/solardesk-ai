@@ -22,7 +22,7 @@ Backend (`apps/api`):
 - [x] Sign-up creates the user, the company and a SUPER_ADMIN membership in one transaction
 - [x] Login with email and password (Argon2id hashes, signed JWT, 8 hours)
 - [x] Change password; changing it signs out other devices (`token_version`)
-- [x] A logged-in user can create another company (becomes its SUPER_ADMIN)
+- [x] One company per sign-up, with one SUPER_ADMIN
 - [x] SUPER_ADMIN adds members (ADMIN, MEMBER, CLIENT) with a temporary password,
       or links an existing account without touching its password
 - [x] Company access checked on every `/organizations/:orgId/...` request (membership + role)

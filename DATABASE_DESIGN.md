@@ -45,7 +45,7 @@ The tenant: a solar company using Solar Pilot.
 |---|---|---|
 | id | UUID | PK |
 | name | text | required |
-| address, city | text | Asked at sign-up and when adding a company; nullable only for companies created before that |
+| address, city | text | Asked at sign-up; nullable only for companies created before that |
 | phone, email | text | optional |
 | created_at, updated_at | timestamptz(3) | |
 
@@ -134,7 +134,7 @@ Links a user to an organization with the user's role **in that organization**.
 | INDEX `(user_id)` | At login: "which organizations is this user in?" |
 
 Rules:
-- `SUPER_ADMIN` comes only from creating the organization (sign-up or `POST /organizations`);
+- `SUPER_ADMIN` comes only from signing the company up, so each company has one;
   it cannot be given through "add member".
 - Members are disabled, not deleted, so history keeps who did what.
 - An organization sees only its own memberships and the member's name and email, nothing about

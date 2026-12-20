@@ -86,7 +86,7 @@ export class AuthService {
       // the database's UNIQUE rule lets only one through.
       if (isUniqueViolation(error)) {
         throw new ConflictException(
-          'An account with this email already exists. Log in and add the company from your account.',
+          'An account with this email already exists. Sign in, or use a different email for a new company.',
         );
       }
       throw error;

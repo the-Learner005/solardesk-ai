@@ -23,6 +23,8 @@ describe('Organizations and members (e2e)', () => {
     anosh = await signup(app, { name: 'Anosh', email: uniqueEmail('anosh') });
     bilal = await signup(app, {
       organizationName: 'BH Solar',
+      city: ' Islamabad ',
+      address: 'Office 4,\n  Blue Area',
       name: 'Bilal',
       email: uniqueEmail('bilal'),
     });
@@ -201,10 +203,6 @@ describe('Organizations and members (e2e)', () => {
 
     it('needs a token', async () => {
       await http().get(`/organizations/${solarScholarId}`).expect(401);
-      await http()
-        .post('/organizations')
-        .send({ name: 'No Token Solar' })
-        .expect(401);
     });
   });
 
@@ -221,30 +219,23 @@ describe('Organizations and members (e2e)', () => {
       });
     });
 
-    it('a logged-in user creates another company and becomes its SUPER_ADMIN', async () => {
+    it('cleans up the city and address from sign-up', async () => {
       const res = await http()
-        .post('/organizations')
-        .set(bearer(anosh.accessToken))
-        .send({
-          name: 'Anosh Energy',
-          city: ' Islamabad ',
-          address: 'Office 4,\n  Blue Area',
-        })
-        .expect(201);
+        .get(`/organizations/${bhSolarId}`)
+        .set(bearer(bilal.accessToken))
+        .expect(200);
       expect(res.body).toMatchObject({
         city: 'Islamabad',
         address: 'Office 4, Blue Area',
-        name: 'Anosh Energy',
-        role: 'SUPER_ADMIN',
       });
+    });
 
-      const me = await http()
-        .get('/auth/me')
+    it('a company starts only with a sign-up, not from an account', async () => {
+      await http()
+        .post('/organizations')
         .set(bearer(anosh.accessToken))
-        .expect(200);
-      expect(
-        me.body.organizations.map((o: { name: string }) => o.name),
-      ).toEqual(['Solar Scholar', 'BH Solar', 'Anosh Energy']);
+        .send({ name: 'Second Solar' })
+        .expect(404);
     });
   });
 });

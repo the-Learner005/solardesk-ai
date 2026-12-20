@@ -84,7 +84,7 @@ solardesk-ai/
 | `AuthModule` | `POST /auth/signup`, `/verify-email`, `/verify-email-link`, `/resend-code`, `/login`, `/forgot-password`, `/reset-password`, `/change-password`; `GET /auth/me`. `PasswordService` (Argon2id), `AuthTokensService` (emailed codes, confirm links and reset links, stored as HMAC hashes), JWT setup. |
 | `MailModule` | `@Global()`; `MailService` sends email over SMTP with Nodemailer. Development: Mailpit (http://localhost:8025). Auth emails are sent in the background so response times do not reveal which emails have accounts. |
 | `JwtAuthGuard` (global) | Every route needs a valid token unless marked `@Public()`. Checks the token's `tv` against `users.token_version`. |
-| `OrganizationsModule` | `POST /organizations`, `GET /organizations/:orgId`, `GET`/`POST /organizations/:orgId/members`. |
+| `OrganizationsModule` | `GET /organizations/:orgId`, `GET`/`POST /organizations/:orgId/members`. |
 | `OrganizationAccessGuard` | On every `:orgId` route: the user must have an ACTIVE membership there and a role allowed by `@Roles()`. Puts the membership on the request. |
 | `HealthController` | `GET /health`, public. |
 
