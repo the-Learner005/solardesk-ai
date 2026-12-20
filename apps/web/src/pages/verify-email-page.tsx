@@ -3,7 +3,6 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { APP_NAME } from '@/lib/brand'
-import { AuthLayout } from '@/components/auth-layout'
 import { FormError } from '@/components/form-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -66,7 +65,7 @@ export function VerifyEmailPage() {
   }
 
   return (
-    <AuthLayout>
+    <>
       <span className="flex size-11 items-center justify-center rounded-xl bg-primary/20 text-link">
         <MailCheck className="size-5" />
       </span>
@@ -79,7 +78,7 @@ export function VerifyEmailPage() {
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-4" noValidate>
+      <form onSubmit={onSubmit} className="mt-5 lg:mt-7 flex flex-col gap-4" noValidate>
         {notice && !error ? (
           <p className="rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm text-muted-foreground">
             {notice}
@@ -132,6 +131,6 @@ export function VerifyEmailPage() {
           Sign in
         </Link>
       </p>
-    </AuthLayout>
+    </>
   )
 }

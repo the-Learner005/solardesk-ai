@@ -123,20 +123,21 @@ request alone (PROJECT_RULES §3, §4).
 
 - **Routing:** `/login`, `/signup`, `/verify-email`, `/forgot-password` (only when logged out);
   `/team`, `/change-password` (only when logged in); `/reset-password` (always). `/` is the
-  public homepage for visitors and the dashboard for logged-in users. A user with a temporary password is sent to `/change-password` first.
+  dashboard; visitors are sent to `/login`, which is the first screen of the app. A user with a temporary password is sent to `/change-password` first.
 - **Auth state:** `AuthProvider` loads `/auth/me` on start, keeps the user, their companies and
   the active company (saved in localStorage). Any 401 logs the user out.
 - **API calls:** `lib/api.ts` calls `/api/...`; in development Vite forwards `/api` to the API on
   port 3000, so the browser sees one origin and no CORS setup is needed.
 - **Layout:** sidebar with company switcher and user menu on desktop; on phones a top bar
   (menu opens the sidebar as a sheet) and a bottom tab bar.
-- **Theme:** daylight pages (readable on a phone outdoors) with a night-indigo sidebar `#17153b`;
-  marigold `#ffb42e` for actions, sunrise pink `#b02a5c` for links. Root font size 15px. Colours
+- **Theme:** daylight pages (readable on a phone outdoors) with a deep navy sidebar `#0d1a2b`;
+  amber `#ffb42e` for actions, solar-panel blue `#1a5f96` for links. Root font size 15px. Colours
   live as CSS variables in `src/index.css`; use the tokens, not hex values, in components.
-- **Solar scene:** `SolarScene` draws a house with panels at any time of day. `applyHour()`
-  (`lib/daylight.ts`) sets the light as CSS variables, without re-rendering React. The homepage
-  ties the hour to scrolling; the dashboard uses the real time. Motion stops when the user's
-  device asks for reduced motion.
+- **Solar scene:** `SolarScene` shows a flight over a solar farm, drawn live with WebGL (no image
+  files or packages). `lib/daylight.ts` holds the light for each hour, `lib/solar-field.ts` runs the
+  animation and `lib/solar-field-shader.ts` draws each pixel. On the sign-in screens
+  `DayStory` plays a working day by itself, with a pause button; the dashboard uses the real time. It lowers its resolution on slow devices, pauses off
+  screen, and stands still when the user's device asks for reduced motion.
 - **Product name:** `lib/brand.ts` (web) and `auth-emails.ts` (emails). The database, Docker
   project and repository still use the old technical name `solardesk`.
 

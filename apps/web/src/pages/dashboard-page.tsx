@@ -19,7 +19,7 @@ export function DashboardPage() {
     <div className="flex flex-col gap-7">
       {/* The sky here matches the real time of day. */}
       <header className="relative h-60 overflow-hidden rounded-2xl">
-        <SolarScene hour={now.getHours() + now.getMinutes() / 60} className="scene-band absolute inset-0" />
+        <SolarScene hour={now.getHours() + now.getMinutes() / 60} className="absolute inset-0" />
         <div className="absolute inset-0 bg-linear-to-b from-night/55 to-transparent to-75%" />
         <div className="relative flex flex-col gap-1 p-5 text-white sm:p-7">
           <h1 className="text-2xl font-semibold sm:text-3xl">

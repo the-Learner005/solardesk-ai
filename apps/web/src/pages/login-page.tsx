@@ -1,7 +1,6 @@
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { AuthLayout } from '@/components/auth-layout'
 import { FormError } from '@/components/form-error'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -43,13 +42,13 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout>
+    <>
       <div className="flex flex-col gap-1.5">
         <h1 className="text-2xl font-semibold text-foreground">Welcome back</h1>
         <p className="text-sm text-muted-foreground">Sign in to your company workspace.</p>
       </div>
 
-      <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-4" noValidate>
+      <form onSubmit={onSubmit} className="mt-5 lg:mt-7 flex flex-col gap-4" noValidate>
         <FormError message={error} />
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
@@ -101,13 +100,13 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <div className="my-7 h-px bg-border" />
+      <div className="my-5 h-px bg-border lg:my-7" />
       <p className="text-center text-sm text-muted-foreground">
         New solar company?{' '}
         <Link to="/signup" className="font-medium text-link hover:underline">
           Create your workspace
         </Link>
       </p>
-    </AuthLayout>
+    </>
   )
 }

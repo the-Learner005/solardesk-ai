@@ -53,46 +53,45 @@
 }
 
 /*
- * Solar Pilot theme, taken from a sunrise: daylight pages that stay readable on
- * a phone outdoors, a night-indigo sidebar, marigold for actions, and the pink
- * of early morning for links.
+ * Solar Pilot theme: daylight pages that stay readable on a phone outdoors, a
+ * deep navy sidebar, amber for actions and the blue of a solar panel for links.
  */
 :root {
   color-scheme: light;
-  --night: #17153b;
+  --night: #0d1a2b;
   --background: #f3f6fb;
-  --foreground: #1d1a3f;
+  --foreground: #142033;
   --card: #ffffff;
-  --card-foreground: #1d1a3f;
+  --card-foreground: #142033;
   --popover: #ffffff;
-  --popover-foreground: #1d1a3f;
+  --popover-foreground: #142033;
   --primary: #ffb42e;
-  --primary-foreground: #1d1a3f;
-  --link: #b02a5c;
+  --primary-foreground: #142033;
+  --link: #1a5f96;
   --secondary: #e7ebf5;
-  --secondary-foreground: #1d1a3f;
+  --secondary-foreground: #142033;
   --muted: #eaeef7;
-  --muted-foreground: #5a5878;
+  --muted-foreground: #536177;
   --accent: #eaeef7;
-  --accent-foreground: #1d1a3f;
+  --accent-foreground: #142033;
   --destructive: #c0273a;
   --success: #15763f;
   --border: #dce1ee;
   --input: #c3cadd;
-  --ring: #b02a5c;
+  --ring: #1a5f96;
   --chart-1: #ffb42e;
   --chart-2: #15763f;
-  --chart-3: #b02a5c;
+  --chart-3: #1a5f96;
   --chart-4: #4a5fae;
-  --chart-5: #8a87a8;
+  --chart-5: #8492a6;
   --radius: 0.75rem;
-  --sidebar: #17153b;
-  --sidebar-foreground: #b9b6d8;
+  --sidebar: #0d1a2b;
+  --sidebar-foreground: #a9b7ca;
   --sidebar-primary: #ffb42e;
-  --sidebar-primary-foreground: #1d1a3f;
-  --sidebar-accent: #2b2860;
+  --sidebar-primary-foreground: #142033;
+  --sidebar-accent: #1d3049;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #2b2860;
+  --sidebar-border: #1d3049;
   --sidebar-ring: #ffb42e;
 }
 
