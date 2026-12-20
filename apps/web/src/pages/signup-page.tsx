@@ -39,7 +39,7 @@ export function SignupPage() {
   return (
     <AuthLayout>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-[#f2f2ec]">Create your workspace</h1>
+        <h1 className="text-2xl font-semibold text-foreground">Create your workspace</h1>
         <p className="text-sm text-muted-foreground">
           Set up your company. You will be its super admin.
         </p>
@@ -110,7 +110,7 @@ export function SignupPage() {
       <div className="my-7 h-px bg-border" />
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{' '}
-        <Link to="/login" className="font-medium text-primary hover:underline">
+        <Link to="/login" className="font-medium text-link hover:underline">
           Sign in
         </Link>
       </p>

@@ -1,4 +1,4 @@
-// SolarDesk AI database schema.
+// Solar Pilot database schema.
 // Conventions: UUIDv7 primary keys, snake_case names in PostgreSQL,
 // timestamps with time zone, and organization_id on every tenant-owned table.
 
@@ -11,7 +11,7 @@ datasource db {
   provider = "postgresql"
 }
 
-/// A solar company using SolarDesk (the tenant).
+/// A solar company using Solar Pilot (the tenant).
 model Organization {
   id        String   @id @default(uuid(7)) @db.Uuid
   name      String

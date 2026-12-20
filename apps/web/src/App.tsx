@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth-context'
 import { ChangePasswordPage } from '@/pages/change-password-page'
 import { DashboardPage } from '@/pages/dashboard-page'
 import { ForgotPasswordPage } from '@/pages/forgot-password-page'
+import { HomePage } from '@/pages/home-page'
 import { LoginPage } from '@/pages/login-page'
 import { ResetPasswordPage } from '@/pages/reset-password-page'
 import { SignupPage } from '@/pages/signup-page'
@@ -39,7 +40,7 @@ export default function App() {
 function FullScreenLoader() {
   return (
     <div className="flex min-h-svh items-center justify-center" role="status" aria-label="Loading">
-      <Loader2 className="size-6 animate-spin text-primary" />
+      <Loader2 className="size-6 animate-spin text-link" />
     </div>
   )
 }
@@ -49,6 +50,8 @@ function OnlyWhenLoggedIn() {
   const location = useLocation()
   if (state.status === 'loading') return <FullScreenLoader />
   if (state.status === 'anonymous') {
+    // Visitors see the public homepage; other addresses ask them to log in.
+    if (location.pathname === '/') return <HomePage />
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
   // A temporary password set by an admin must be changed first.

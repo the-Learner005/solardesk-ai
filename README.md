@@ -1,11 +1,11 @@
 
-# SolarDesk AI
+# Solar Pilot
 
 An AI-powered solar business management platform designed to streamline customer management, quotations, sales follow-ups, and business operations.
 
 ## Vision
 
-SolarDesk AI aims to bring customer relationships, product management, quotation workflows, and AI-powered business intelligence into one centralized platform.
+Solar Pilot aims to bring customer relationships, product management, quotation workflows, and AI-powered business intelligence into one centralized platform.
 
 ## Planned Modules
 

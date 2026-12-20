@@ -10,6 +10,8 @@
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-heading: "Space Grotesk Variable", "Inter Variable", sans-serif;
   --color-success: var(--success);
+  --color-link: var(--link);
+  --color-night: var(--night);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,44 +53,47 @@
 }
 
 /*
- * SolarDesk solar theme: near-black, solar yellow for actions,
- * green for money in / done. The app is always dark.
+ * Solar Pilot theme, taken from a sunrise: daylight pages that stay readable on
+ * a phone outdoors, a night-indigo sidebar, marigold for actions, and the pink
+ * of early morning for links.
  */
 :root {
-  color-scheme: dark;
-  --background: #0b0d0c;
-  --foreground: #e8e8e3;
-  --card: #111413;
-  --card-foreground: #e8e8e3;
-  --popover: #131715;
-  --popover-foreground: #e8e8e3;
-  --primary: #f5b400;
-  --primary-foreground: #0b0d0c;
-  --secondary: #1a1e1c;
-  --secondary-foreground: #e8e8e3;
-  --muted: #161a18;
-  --muted-foreground: #8f948f;
-  --accent: #1a1e1c;
-  --accent-foreground: #f2f2ec;
-  --destructive: #f0645a;
-  --success: #22c55e;
-  --border: #1f2422;
-  --input: #2a302d;
-  --ring: #f5b400;
-  --chart-1: #f5b400;
-  --chart-2: #22c55e;
-  --chart-3: #ffcb3d;
-  --chart-4: #6f756f;
-  --chart-5: #a3a8a3;
-  --radius: 0.625rem;
-  --sidebar: #0e1110;
-  --sidebar-foreground: #a3a8a3;
-  --sidebar-primary: #f5b400;
-  --sidebar-primary-foreground: #0b0d0c;
-  --sidebar-accent: #17140a;
-  --sidebar-accent-foreground: #f5b400;
-  --sidebar-border: #1a1e1c;
-  --sidebar-ring: #f5b400;
+  color-scheme: light;
+  --night: #17153b;
+  --background: #f3f6fb;
+  --foreground: #1d1a3f;
+  --card: #ffffff;
+  --card-foreground: #1d1a3f;
+  --popover: #ffffff;
+  --popover-foreground: #1d1a3f;
+  --primary: #ffb42e;
+  --primary-foreground: #1d1a3f;
+  --link: #b02a5c;
+  --secondary: #e7ebf5;
+  --secondary-foreground: #1d1a3f;
+  --muted: #eaeef7;
+  --muted-foreground: #5a5878;
+  --accent: #eaeef7;
+  --accent-foreground: #1d1a3f;
+  --destructive: #c0273a;
+  --success: #15763f;
+  --border: #dce1ee;
+  --input: #c3cadd;
+  --ring: #b02a5c;
+  --chart-1: #ffb42e;
+  --chart-2: #15763f;
+  --chart-3: #b02a5c;
+  --chart-4: #4a5fae;
+  --chart-5: #8a87a8;
+  --radius: 0.75rem;
+  --sidebar: #17153b;
+  --sidebar-foreground: #b9b6d8;
+  --sidebar-primary: #ffb42e;
+  --sidebar-primary-foreground: #1d1a3f;
+  --sidebar-accent: #2b2860;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2b2860;
+  --sidebar-ring: #ffb42e;
 }
 
 @layer base {

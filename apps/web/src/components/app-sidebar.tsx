@@ -63,7 +63,7 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="gap-5 px-3 pt-5">
-        <Logo className="px-2" />
+        <Logo className="px-2 text-white" />
         <OrganizationSwitcher />
       </SidebarHeader>
       <SidebarContent>
@@ -82,7 +82,7 @@ export function AppSidebar() {
                   <SidebarMenuButton disabled className="h-9" aria-label={`${item.label} (coming soon)`}>
                     <item.icon />
                     <span>{item.label}</span>
-                    <Badge variant="outline" className="ml-auto h-4.5 px-1.5 text-[0.65rem] font-normal text-muted-foreground">
+                    <Badge variant="outline" className="ml-auto h-4.5 px-1.5 text-[0.65rem] border-sidebar-foreground/30 font-normal text-sidebar-foreground">
                       Soon
                     </Badge>
                   </SidebarMenuButton>
@@ -107,15 +107,15 @@ function OrganizationSwitcher() {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger className="flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-border bg-card px-2.5 py-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
+        <DropdownMenuTrigger className="flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-2.5 py-2 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
             {initials(activeOrganization.name)}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm font-semibold text-foreground">{activeOrganization.name}</span>
-            <span className="text-xs text-muted-foreground">{ROLE_LABELS[activeOrganization.role]}</span>
+            <span className="truncate text-sm font-semibold text-white">{activeOrganization.name}</span>
+            <span className="text-xs text-sidebar-foreground">{ROLE_LABELS[activeOrganization.role]}</span>
           </span>
-          <ChevronsUpDown className="size-4 text-muted-foreground" />
+          <ChevronsUpDown className="size-4 text-sidebar-foreground" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-60">
           <DropdownMenuLabel className="text-xs text-muted-foreground">Your companies</DropdownMenuLabel>
@@ -128,7 +128,7 @@ function OrganizationSwitcher() {
                 <span className="truncate">{org.name}</span>
                 <span className="text-xs text-muted-foreground">{ROLE_LABELS[org.role]}</span>
               </span>
-              {org.id === activeOrganization.id ? <Check className="text-primary" /> : null}
+              {org.id === activeOrganization.id ? <Check className="text-link" /> : null}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
@@ -153,7 +153,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         className={
           compact
             ? 'flex min-h-12 flex-col items-center justify-center gap-1 text-[0.7rem] text-muted-foreground outline-none focus-visible:text-foreground'
-            : 'flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring'
+            : 'flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring'
         }
       >
         {compact ? (
@@ -163,12 +163,12 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           </>
         ) : (
           <>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#1d2b21] text-xs font-semibold text-success">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
               {initials(user.name)}
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
-              <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+              <span className="truncate text-sm font-medium text-white">{user.name}</span>
+              <span className="truncate text-xs text-sidebar-foreground">{user.email}</span>
             </span>
           </>
         )}

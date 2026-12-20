@@ -1,4 +1,4 @@
-# SolarDesk AI — Implementation Status
+# Solar Pilot — Implementation Status
 
 What is done, what is next, and known limitations.
 The full plan is in [docs/roadmap.html](docs/roadmap.html).

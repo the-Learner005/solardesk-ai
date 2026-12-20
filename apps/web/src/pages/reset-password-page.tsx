@@ -109,7 +109,7 @@ export function ResetPasswordPage() {
       <div className="my-7 h-px bg-border" />
       <p className="text-center text-sm text-muted-foreground">
         Link expired?{' '}
-        <Link to="/forgot-password" className="font-medium text-primary hover:underline">
+        <Link to="/forgot-password" className="font-medium text-link hover:underline">
           Get a new one
         </Link>
       </p>

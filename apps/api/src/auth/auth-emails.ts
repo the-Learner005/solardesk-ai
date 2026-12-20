@@ -1,7 +1,7 @@
 import type { MailMessage } from '../mail/mail.service.js';
 
 /** The product name people see in emails. */
-const APP_NAME = 'SolarDesk';
+const APP_NAME = 'Solar Pilot';
 
 // The words of the auth emails, kept apart from the logic.
 // Names come from users, so they are escaped before going into HTML.

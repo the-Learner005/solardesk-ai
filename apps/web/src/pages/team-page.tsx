@@ -36,9 +36,9 @@ import { useSession } from '@/lib/auth-context'
 import { initials } from '@/lib/format'
 
 const ROLE_BADGE: Record<MemberRole, string> = {
-  SUPER_ADMIN: 'border-transparent bg-primary/12 text-primary',
+  SUPER_ADMIN: 'border-transparent bg-primary/20 text-link',
   ADMIN: 'border-transparent bg-success/12 text-success',
-  MEMBER: 'border-transparent bg-secondary text-[#c9ccc6]',
+  MEMBER: 'border-transparent bg-secondary text-foreground',
   CLIENT: 'border-border bg-transparent text-muted-foreground',
 }
 
@@ -69,7 +69,7 @@ export function TeamPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-[1.45rem] font-semibold text-[#f2f2ec]">Team</h1>
+          <h1 className="text-[1.45rem] font-semibold text-foreground">Team</h1>
           <p className="text-sm text-muted-foreground">
             People who can log in to {activeOrganization?.name}.
           </p>
@@ -150,7 +150,7 @@ export function TeamPage() {
                           <div className="flex items-center gap-3">
                             <MemberAvatar name={member.user.name} />
                             <div className="flex min-w-0 flex-col">
-                              <span className="truncate font-medium text-[#f2f2ec]">{member.user.name}</span>
+                              <span className="truncate font-medium text-foreground">{member.user.name}</span>
                               <span className="truncate text-xs text-muted-foreground">{member.user.email}</span>
                             </div>
                           </div>
@@ -160,7 +160,7 @@ export function TeamPage() {
                             {ROLE_LABELS[member.role]}
                           </Badge>
                         </TableCell>
-                        <TableCell className={member.status === 'ACTIVE' ? 'text-[#c9ccc6]' : 'text-muted-foreground'}>
+                        <TableCell className={member.status === 'ACTIVE' ? 'text-foreground' : 'text-muted-foreground'}>
                           {member.status === 'ACTIVE' ? 'Active' : 'Disabled'}
                         </TableCell>
                         <TableCell className="px-4 text-right text-muted-foreground tabular-nums">

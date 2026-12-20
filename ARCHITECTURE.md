@@ -1,4 +1,4 @@
-# SolarDesk AI — Architecture
+# Solar Pilot — Architecture
 
 How the application is built, what each part is responsible for, and why.
 Rules that every change must follow are in [PROJECT_RULES.md](PROJECT_RULES.md).
@@ -9,7 +9,7 @@ Each section marks what is **built** and what is **planned**.
 
 ## 1. Overview
 
-SolarDesk AI is a multi-tenant SaaS application for solar companies: customers, products,
+Solar Pilot is a multi-tenant SaaS application for solar companies: customers, products,
 quotations, follow-ups, WhatsApp, an AI assistant and a dashboard.
 
 It is a **modular monolith**: one NestJS backend, split into modules by business area,
@@ -123,16 +123,22 @@ request alone (PROJECT_RULES §3, §4).
 
 - **Routing:** `/login`, `/signup`, `/verify-email`, `/forgot-password` (only when logged out);
   `/team`, `/change-password` (only when logged in); `/reset-password` (always). `/` is the
-  dashboard (only when logged in). A user with a temporary password is sent to `/change-password` first.
+  public homepage for visitors and the dashboard for logged-in users. A user with a temporary password is sent to `/change-password` first.
 - **Auth state:** `AuthProvider` loads `/auth/me` on start, keeps the user, their companies and
   the active company (saved in localStorage). Any 401 logs the user out.
 - **API calls:** `lib/api.ts` calls `/api/...`; in development Vite forwards `/api` to the API on
   port 3000, so the browser sees one origin and no CORS setup is needed.
 - **Layout:** sidebar with company switcher and user menu on desktop; on phones a top bar
   (menu opens the sidebar as a sheet) and a bottom tab bar.
-- **Theme:** always dark. Background `#0b0d0c`, primary (actions) solar yellow `#f5b400`,
-  success green `#22c55e`. Root font size 15px, so `text-sm` is about 13px. Colours live as CSS
-  variables in `src/index.css`.
+- **Theme:** daylight pages (readable on a phone outdoors) with a night-indigo sidebar `#17153b`;
+  marigold `#ffb42e` for actions, sunrise pink `#b02a5c` for links. Root font size 15px. Colours
+  live as CSS variables in `src/index.css`; use the tokens, not hex values, in components.
+- **Solar scene:** `SolarScene` draws a house with panels at any time of day. `applyHour()`
+  (`lib/daylight.ts`) sets the light as CSS variables, without re-rendering React. The homepage
+  ties the hour to scrolling; the dashboard uses the real time. Motion stops when the user's
+  device asks for reduced motion.
+- **Product name:** `lib/brand.ts` (web) and `auth-emails.ts` (emails). The database, Docker
+  project and repository still use the old technical name `solardesk`.
 
 ## 7. Key technical decisions
 

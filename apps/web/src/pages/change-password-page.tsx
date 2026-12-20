@@ -37,7 +37,7 @@ export function ChangePasswordPage() {
   return (
     <AuthLayout>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-[#f2f2ec]">
+        <h1 className="text-2xl font-semibold text-foreground">
           {user.mustChangePassword ? 'Choose your own password' : 'Change password'}
         </h1>
         <p className="text-sm text-muted-foreground">

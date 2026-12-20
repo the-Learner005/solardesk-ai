@@ -32,7 +32,7 @@ export function validateEnv(config: Record<string, unknown>) {
     ...config,
     SMTP_HOST: config.SMTP_HOST ?? '127.0.0.1',
     SMTP_PORT: smtpPort,
-    MAIL_FROM: config.MAIL_FROM ?? 'SolarDesk <no-reply@solardesk.local>',
+    MAIL_FROM: config.MAIL_FROM ?? 'Solar Pilot <no-reply@solarpilot.local>',
     WEB_APP_URL: webAppUrl.replace(/\/+$/, ''),
   };
 }

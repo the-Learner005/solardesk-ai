@@ -31,7 +31,7 @@ export function AppLayout() {
 function MobileTopBar() {
   const { setOpenMobile } = useSidebar()
   return (
-    <header className="flex h-14 items-center justify-between border-b border-border px-4 md:hidden">
+    <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4 md:hidden">
       <Logo />
       <button
         type="button"
@@ -49,12 +49,12 @@ function MobileTabBar() {
   const tab = ({ isActive }: { isActive: boolean }) =>
     cn(
       'flex min-h-12 flex-col items-center justify-center gap-1 text-[0.7rem]',
-      isActive ? 'font-medium text-primary' : 'text-muted-foreground',
+      isActive ? 'font-medium text-link' : 'text-muted-foreground',
     )
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-sidebar/95 px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-border bg-card/95 px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden"
     >
       <NavLink to="/" end className={tab}>
         <LayoutDashboard className="size-5" />

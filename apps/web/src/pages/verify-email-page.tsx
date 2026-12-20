@@ -67,7 +67,7 @@ export function VerifyEmailPage() {
 
   return (
     <AuthLayout>
-      <span className="flex size-11 items-center justify-center rounded-xl bg-primary/20 text-primary">
+      <span className="flex size-11 items-center justify-center rounded-xl bg-primary/20 text-link">
         <MailCheck className="size-5" />
       </span>
       <div className="mt-5 flex flex-col gap-1.5">
@@ -124,11 +124,11 @@ export function VerifyEmailPage() {
       <div className="my-6 h-px bg-border" />
       <p className="text-center text-sm text-muted-foreground">
         Wrong email?{' '}
-        <Link to="/signup" className="font-medium text-primary hover:underline">
+        <Link to="/signup" className="font-medium text-link hover:underline">
           Sign up again
         </Link>
         {' · '}
-        <Link to="/login" className="font-medium text-primary hover:underline">
+        <Link to="/login" className="font-medium text-link hover:underline">
           Sign in
         </Link>
       </p>

@@ -35,7 +35,7 @@ export function ForgotPasswordPage() {
     // page cannot be used to find out who uses the app.
     return (
       <AuthLayout>
-        <span className="flex size-11 items-center justify-center rounded-xl bg-primary/20 text-primary">
+        <span className="flex size-11 items-center justify-center rounded-xl bg-primary/20 text-link">
           <MailCheck className="size-5" />
         </span>
         <div className="mt-5 flex flex-col gap-1.5">
@@ -105,7 +105,7 @@ function BackToSignIn() {
       <p className="text-center text-sm">
         <Link
           to="/login"
-          className="inline-flex items-center gap-1.5 py-2 font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 py-2 font-medium text-link hover:underline"
         >
           <ArrowLeft className="size-4" />
           Back to sign in

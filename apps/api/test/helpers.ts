@@ -69,7 +69,7 @@ export function mailsTo(email: string): MailMessage[] {
 /** The 6-digit code from the newest sign-up email to this address. */
 export function latestCode(email: string): string {
   const mail = mailsTo(email).findLast((m) =>
-    m.subject.endsWith(' is your SolarDesk code'),
+    m.subject.endsWith(' is your Solar Pilot code'),
   );
   const code = mail?.subject.match(/^(\d{6}) /)?.[1];
   if (!code) {

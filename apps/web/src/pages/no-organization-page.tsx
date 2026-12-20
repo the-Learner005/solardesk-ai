@@ -12,7 +12,7 @@ export function NoOrganizationPage() {
   return (
     <AuthLayout>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-[#f2f2ec]">No company yet</h1>
+        <h1 className="text-2xl font-semibold text-foreground">No company yet</h1>
         <p className="text-sm text-muted-foreground">
           {user.name}, you are not a member of any company. Ask your company's super admin to add
           you, or create your own company.

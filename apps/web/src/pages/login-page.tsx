@@ -45,7 +45,7 @@ export function LoginPage() {
   return (
     <AuthLayout>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-[#f2f2ec]">Welcome back</h1>
+        <h1 className="text-2xl font-semibold text-foreground">Welcome back</h1>
         <p className="text-sm text-muted-foreground">Sign in to your company workspace.</p>
       </div>
 
@@ -69,7 +69,7 @@ export function LoginPage() {
             <Label htmlFor="password">Password</Label>
             <Link
               to="/forgot-password"
-              className="-my-2 py-2 text-sm text-primary hover:underline"
+              className="-my-2 py-2 text-sm text-link hover:underline"
             >
               Forgot password?
             </Link>
@@ -104,7 +104,7 @@ export function LoginPage() {
       <div className="my-7 h-px bg-border" />
       <p className="text-center text-sm text-muted-foreground">
         New solar company?{' '}
-        <Link to="/signup" className="font-medium text-primary hover:underline">
+        <Link to="/signup" className="font-medium text-link hover:underline">
           Create your workspace
         </Link>
       </p>

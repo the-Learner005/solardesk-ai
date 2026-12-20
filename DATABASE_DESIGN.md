@@ -1,4 +1,4 @@
-# SolarDesk AI — Database Design
+# Solar Pilot — Database Design
 
 Tables, relationships, tenant isolation, constraints and indexes.
 Source of truth for the actual schema: [apps/api/prisma/schema.prisma](apps/api/prisma/schema.prisma).
@@ -39,7 +39,7 @@ organizations 1 ──── * customers
 ```
 
 ### organizations
-The tenant: a solar company using SolarDesk.
+The tenant: a solar company using Solar Pilot.
 
 | Column | Type | Notes |
 |---|---|---|

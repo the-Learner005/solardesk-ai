@@ -1,6 +1,6 @@
-# SolarDesk — Project-Wide Engineering Rules & Architecture Standards
+# Solar Pilot — Project-Wide Engineering Rules & Architecture Standards
 
-Before implementing any feature, carefully review these rules. These are mandatory engineering standards for the entire SolarDesk project.
+Before implementing any feature, carefully review these rules. These are mandatory engineering standards for the entire Solar Pilot project.
 
 Your responsibility is not just to make features work. You must build the application with proper architecture, security, data integrity, maintainability, and scalability from the beginning.
 
@@ -37,7 +37,7 @@ Prefer a modular monolith initially. Do not introduce microservices without a cl
 
 ## 3. Multi-tenant architecture
 
-SolarDesk is a multi-organization SaaS application.
+Solar Pilot is a multi-organization SaaS application.
 
 Use:
 - One PostgreSQL database.
@@ -206,7 +206,7 @@ Rules:
 
 ## 10. Payments — initial scope
 
-SolarDesk will NOT use online payment gateways in its initial version.
+Solar Pilot will NOT use online payment gateways in its initial version.
 
 Customers will pay manually, for example:
 - Cash.
@@ -221,7 +221,7 @@ Therefore:
 - Do not implement online card processing.
 - Do not introduce payment gateway credentials or infrastructure.
 
-However, SolarDesk must support internal payment recording and tracking.
+However, Solar Pilot must support internal payment recording and tracking.
 
 The system should be able to:
 - Record a manually received payment.
@@ -437,7 +437,7 @@ When reviewing your own implementation, actively look for security vulnerabiliti
 
 ## 21. Responsive, mobile-first UI
 
-Owners and sales staff use SolarDesk on their phones, often at customer sites. Every screen must work well on a phone, not only on a desktop.
+Owners and sales staff use Solar Pilot on their phones, often at customer sites. Every screen must work well on a phone, not only on a desktop.
 
 Rules:
 
@@ -464,4 +464,4 @@ Do not sacrifice correctness or security for speed of implementation.
 
 At the same time, do not build infrastructure for hypothetical millions of users before it is needed.
 
-**Final instruction:** Treat this document as the permanent engineering standard for SolarDesk. Follow it throughout the project and proactively flag any proposed implementation that violates these rules. Do not begin feature implementation until you have reviewed the existing project and created or updated the documentation.
+**Final instruction:** Treat this document as the permanent engineering standard for Solar Pilot. Follow it throughout the project and proactively flag any proposed implementation that violates these rules. Do not begin feature implementation until you have reviewed the existing project and created or updated the documentation.
