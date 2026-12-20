@@ -35,6 +35,8 @@ describe('Rate limits (e2e)', () => {
     const attempt = (email: string) =>
       request(app.getHttpServer()).post('/auth/signup').send({
         organizationName: 'Bot Solar',
+        city: 'Lahore',
+        address: '12 Mall Road',
         name: 'Bot',
         email,
         password: PASSWORD,

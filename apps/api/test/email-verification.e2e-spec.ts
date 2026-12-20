@@ -19,6 +19,8 @@ describe('Email verification (e2e)', () => {
   function signupBody(email: string) {
     return {
       organizationName: 'Solar Scholar',
+      city: 'Lahore',
+      address: '12 Mall Road',
       name: 'Anosh',
       email,
       password: PASSWORD,

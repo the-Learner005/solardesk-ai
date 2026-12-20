@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AuthLayout } from '@/components/auth-layout'
 import { FormError } from '@/components/form-error'
+import { PasswordInput } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useSession } from '@/lib/auth-context'
 
@@ -51,15 +51,15 @@ export function ChangePasswordPage() {
         <FormError message={error} />
         <div className="flex flex-col gap-2">
           <Label htmlFor="current">{user.mustChangePassword ? 'Temporary password' : 'Current password'}</Label>
-          <Input id="current" type="password" autoComplete="current-password" className="h-10" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+          <PasswordInput id="current" autoComplete="current-password" className="h-10" value={current} onChange={(e) => setCurrent(e.target.value)} required />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="new">New password</Label>
-          <Input id="new" type="password" autoComplete="new-password" className="h-10" value={next} onChange={(e) => setNext(e.target.value)} required />
+          <PasswordInput id="new" autoComplete="new-password" className="h-10" value={next} onChange={(e) => setNext(e.target.value)} required />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirm">Repeat new password</Label>
-          <Input id="confirm" type="password" autoComplete="new-password" className="h-10" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+          <PasswordInput id="confirm" autoComplete="new-password" className="h-10" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         </div>
         <Button type="submit" size="lg" className="mt-1 h-11 font-semibold" disabled={submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : <KeyRound />}

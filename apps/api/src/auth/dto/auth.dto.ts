@@ -5,7 +5,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { NormalizeEmail, Trim } from '../../common/transforms.js';
+import { NormalizeEmail, SingleLine, Trim } from '../../common/transforms.js';
 
 // Password limits: at least 8 characters; at most 128 so nobody can send a
 // huge password to make hashing slow.
@@ -21,6 +21,19 @@ export class SignupDto {
   @MinLength(2)
   @MaxLength(120)
   organizationName: string;
+
+  // Where the company is.
+  @SingleLine()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  city: string;
+
+  @SingleLine()
+  @IsString()
+  @MinLength(5)
+  @MaxLength(250)
+  address: string;
 
   @Trim()
   @IsString()

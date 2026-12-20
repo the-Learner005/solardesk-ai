@@ -54,7 +54,9 @@ describe('Forgot and reset password (e2e)', () => {
       .expect(200);
     expect(res.body).toEqual({ ok: true });
 
-    const resetMails = mailsTo(email).filter((m) => m.subject.startsWith('Reset'));
+    const resetMails = mailsTo(email).filter((m) =>
+      m.subject.startsWith('Reset'),
+    );
     expect(resetMails).toHaveLength(1);
     expect(resetMails[0].text).toContain(
       'http://localhost:5173/reset-password#token=',
@@ -127,6 +129,8 @@ describe('Forgot and reset password (e2e)', () => {
       .post('/auth/signup')
       .send({
         organizationName: 'Late Solar',
+        city: 'Lahore',
+        address: '12 Mall Road',
         name: 'Late',
         email,
         password: PASSWORD,

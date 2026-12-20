@@ -1,41 +1,31 @@
 import { ArrowRight, Loader2 } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AuthLayout } from '@/components/auth-layout'
 import { FormError } from '@/components/form-error'
+import { PasswordInput } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/lib/auth-context'
+import { useLinkParams } from '@/lib/use-link-params'
+import { newPasswordProblem } from '@/lib/validation'
 
 /** Opened from the link in the "reset your password" email. */
 export function ResetPasswordPage() {
   const { resetPassword } = useAuth()
   const navigate = useNavigate()
-  // The secret comes after the '#', which browsers never send to a server.
-  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '')
+  const token = useLinkParams().get('token') ?? ''
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  // Take the secret out of the address bar and the browser history.
-  useEffect(() => {
-    if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname)
-  }, [])
-
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.')
-      return
-    }
-    if (password !== confirm) {
-      setError('The two passwords do not match.')
-      return
-    }
+    const problem = newPasswordProblem(password, confirm)
+    if (problem) return setError(problem)
     setSubmitting(true)
     try {
       await resetPassword(token, password)
@@ -77,9 +67,8 @@ export function ResetPasswordPage() {
         <FormError message={error} />
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-password">New password</Label>
-          <Input
+          <PasswordInput
             id="new-password"
-            type="password"
             autoComplete="new-password"
             autoFocus
             className="h-11"
@@ -94,9 +83,8 @@ export function ResetPasswordPage() {
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirm-password">Repeat new password</Label>
-          <Input
+          <PasswordInput
             id="confirm-password"
-            type="password"
             autoComplete="new-password"
             className="h-11"
             value={confirm}

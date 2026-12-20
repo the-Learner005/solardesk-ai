@@ -74,6 +74,8 @@ export class AuthService {
         await tx.organization.create({
           data: {
             name: dto.organizationName,
+            city: dto.city,
+            address: dto.address,
             members: { create: { userId: created.id, role: 'SUPER_ADMIN' } },
           },
         });

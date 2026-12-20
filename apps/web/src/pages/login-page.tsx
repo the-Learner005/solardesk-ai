@@ -2,12 +2,14 @@ import { ArrowRight, Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { FormError } from '@/components/form-error'
+import { PasswordInput } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth-context'
+import { emailProblem } from '@/lib/validation'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -22,6 +24,8 @@ export function LoginPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    const problem = emailProblem(email) ?? (password ? null : 'Enter your password.')
+    if (problem) return setError(problem)
     setSubmitting(true)
     try {
       await login(email, password, remember)
@@ -73,9 +77,8 @@ export function LoginPage() {
               Forgot password?
             </Link>
           </div>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="current-password"
             className="h-10"
             value={password}

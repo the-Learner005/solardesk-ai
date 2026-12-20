@@ -30,6 +30,7 @@ Backend (`apps/api`):
 - [x] Email verification: sign-up (and an added member's first login) emails a link
       (24 hours, needs the password) and a 6-digit code (15 minutes, max 5 wrong tries); the
       account is locked until one is used. New email at most once a minute
+- [x] Sign-up asks for the company's city and address
 - [x] Forgot / reset password: emailed one-time link (30 minutes); same answer whether or not
       the email exists; resetting signs out every device and also verifies the email
 - [x] Email sending with Nodemailer over SMTP; Mailpit (fake inbox) in Docker for development

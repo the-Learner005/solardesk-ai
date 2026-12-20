@@ -2,6 +2,7 @@ import request from 'supertest';
 import {
   bearer,
   createTestApp,
+  db,
   PASSWORD,
   signup,
   uniqueEmail,
@@ -55,6 +56,8 @@ describe('Auth (e2e)', () => {
         .post('/auth/signup')
         .send({
           organizationName: 'BH Solar',
+          city: 'Lahore',
+          address: '12 Mall Road',
           name: 'Someone',
           email: anosh.user.email.toUpperCase(),
           password: PASSWORD,
@@ -67,6 +70,8 @@ describe('Auth (e2e)', () => {
       const email = uniqueEmail('race');
       const body = {
         organizationName: 'Race Solar',
+        city: 'Lahore',
+        address: '12 Mall Road',
         name: 'Racer',
         email,
         password: PASSWORD,
@@ -99,6 +104,8 @@ describe('Auth (e2e)', () => {
         .post('/auth/signup')
         .send({
           organizationName: 'X Solar',
+          city: 'Lahore',
+          address: '12 Mall Road',
           name: 'Ali',
           email: 'not-an-email',
           password: 'short',
@@ -112,11 +119,36 @@ describe('Auth (e2e)', () => {
       );
     });
 
+    it("saves the company's city and address, and requires both", async () => {
+      const organization = await db(app).organization.findUniqueOrThrow({
+        where: { id: anosh.organizations[0].id },
+      });
+      expect(organization).toMatchObject({
+        city: 'Lahore',
+        address: '12 Mall Road',
+      });
+
+      const res = await http()
+        .post('/auth/signup')
+        .send({
+          organizationName: 'Nowhere Solar',
+          name: 'Ali',
+          email: uniqueEmail('nowhere'),
+          password: PASSWORD,
+        })
+        .expect(400);
+      const message = String(res.body.message);
+      expect(message).toContain('city');
+      expect(message).toContain('address');
+    });
+
     it('rejects fields that are not allowed', async () => {
       await http()
         .post('/auth/signup')
         .send({
           organizationName: 'X Solar',
+          city: 'Lahore',
+          address: '12 Mall Road',
           name: 'Ali',
           email: uniqueEmail('extra'),
           password: PASSWORD,

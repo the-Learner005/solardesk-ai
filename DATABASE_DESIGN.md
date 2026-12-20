@@ -45,7 +45,8 @@ The tenant: a solar company using Solar Pilot.
 |---|---|---|
 | id | UUID | PK |
 | name | text | required |
-| phone, email, address | text | optional |
+| address, city | text | Asked at sign-up and when adding a company; nullable only for companies created before that |
+| phone, email | text | optional |
 | created_at, updated_at | timestamptz(3) | |
 
 ### customers

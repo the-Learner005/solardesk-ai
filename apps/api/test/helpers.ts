@@ -103,6 +103,8 @@ export async function signup(
   app: TestApp,
   overrides: Partial<{
     organizationName: string;
+    city: string;
+    address: string;
     name: string;
     email: string;
     password: string;
@@ -110,6 +112,8 @@ export async function signup(
 ): Promise<Session> {
   const body = {
     organizationName: 'Solar Scholar',
+    city: 'Lahore',
+    address: '12 Mall Road',
     name: 'Anosh',
     email: uniqueEmail('owner'),
     password: PASSWORD,

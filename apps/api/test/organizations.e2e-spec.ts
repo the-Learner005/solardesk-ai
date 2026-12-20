@@ -225,9 +225,15 @@ describe('Organizations and members (e2e)', () => {
       const res = await http()
         .post('/organizations')
         .set(bearer(anosh.accessToken))
-        .send({ name: 'Anosh Energy' })
+        .send({
+          name: 'Anosh Energy',
+          city: ' Islamabad ',
+          address: 'Office 4,\n  Blue Area',
+        })
         .expect(201);
       expect(res.body).toMatchObject({
+        city: 'Islamabad',
+        address: 'Office 4, Blue Area',
         name: 'Anosh Energy',
         role: 'SUPER_ADMIN',
       });

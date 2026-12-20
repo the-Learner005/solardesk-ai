@@ -8,6 +8,7 @@ const ORGANIZATION_FIELDS = {
   phone: true,
   email: true,
   address: true,
+  city: true,
   createdAt: true,
 } as const;
 
@@ -21,6 +22,8 @@ export class OrganizationsService {
     const organization = await this.prisma.organization.create({
       data: {
         name: dto.name,
+        city: dto.city,
+        address: dto.address,
         members: { create: { userId, role: 'SUPER_ADMIN' } },
       },
       select: ORGANIZATION_FIELDS,

@@ -2,7 +2,7 @@ import { lightAt } from './daylight'
 import { FRAGMENT, VERTEX } from './solar-field-shader'
 
 const FLIGHT_SPEED = 1.5 // metres per second
-const MIN_QUALITY = 0.4
+const MIN_QUALITY = 0.6
 
 export type SolarField = {
   /** Time of day, and how far the camera has risen (0 to 1). */
@@ -104,9 +104,11 @@ export function startSolarField(canvas: HTMLCanvasElement, hour: number): SolarF
     now.hour += (target.hour - now.hour) * ease
     now.lift += (target.lift - now.lift) * ease
     now.look += (target.look - now.look) * ease * 0.35
-    // On a slow computer, draw fewer pixels rather than stutter.
-    slow = delta > 0.026 && delta < 1 ? slow + 1 : Math.max(0, slow - 1)
-    if (slow > 12 && quality > MIN_QUALITY) {
+    // On a slow computer, draw fewer pixels rather than stutter. The first
+    // seconds do not count: every page is busy while it loads.
+    const late = delta > 0.026 && delta < 1 && seconds > 2
+    slow = late ? slow + 1 : Math.max(0, slow - 1)
+    if (slow > 40 && quality > MIN_QUALITY) {
       quality = Math.max(MIN_QUALITY, quality * 0.8)
       slow = 0
     }

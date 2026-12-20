@@ -1,16 +1,27 @@
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { AddressField, CityField } from '@/components/company-location-fields'
 import { FormError } from '@/components/form-error'
+import { PasswordInput } from '@/components/password-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/lib/auth-context'
+import { emailProblem, locationProblem, newPasswordProblem } from '@/lib/validation'
 
 export function SignupPage() {
   const { signup } = useAuth()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ organizationName: '', name: '', email: '', password: '' })
+  const [form, setForm] = useState({
+    organizationName: '',
+    city: '',
+    address: '',
+    name: '',
+    email: '',
+    password: '',
+  })
+  const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -20,10 +31,13 @@ export function SignupPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
-    if (form.password.length < 8) {
-      setError('Password must be at least 8 characters.')
-      return
-    }
+    const problem =
+      (form.organizationName.trim().length < 2 ? 'Enter your company name.' : null) ??
+      locationProblem(form.city, form.address) ??
+      (form.name.trim() ? null : 'Enter your name.') ??
+      emailProblem(form.email) ??
+      newPasswordProblem(form.password, confirm)
+    if (problem) return setError(problem)
     setSubmitting(true)
     try {
       const { email } = await signup(form)
@@ -44,20 +58,27 @@ export function SignupPage() {
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="mt-5 lg:mt-7 flex flex-col gap-4" noValidate>
+      <form onSubmit={onSubmit} className="mt-5 flex flex-col gap-3.5 lg:mt-6" noValidate>
         <FormError message={error} />
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="organizationName">Company name</Label>
-          <Input
-            id="organizationName"
-            autoComplete="organization"
-            placeholder="Solar Scholar"
-            className="h-10"
-            value={form.organizationName}
-            onChange={set('organizationName')}
-            required
-          />
+        <div className="grid grid-cols-[3fr_2fr] gap-3">
+          <div className="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="organizationName">Company name</Label>
+            <Input
+              id="organizationName"
+              autoComplete="organization"
+              placeholder="Solar Scholar"
+              className="h-10"
+              value={form.organizationName}
+              onChange={set('organizationName')}
+              required
+            />
+          </div>
+          <CityField value={form.city} onChange={(city) => setForm((f) => ({ ...f, city }))} />
         </div>
+        <AddressField
+          value={form.address}
+          onChange={(address) => setForm((f) => ({ ...f, address }))}
+        />
         <div className="flex flex-col gap-2">
           <Label htmlFor="name">Your name</Label>
           <Input
@@ -83,19 +104,30 @@ export function SignupPage() {
             required
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            className="h-10"
-            value={form.password}
-            onChange={set('password')}
-            aria-describedby="password-hint"
-            required
-          />
-          <p id="password-hint" className="text-xs text-muted-foreground">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="password">Password</Label>
+            <PasswordInput
+              id="password"
+              autoComplete="new-password"
+              value={form.password}
+              onChange={set('password')}
+              aria-describedby="password-hint"
+              required
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <Label htmlFor="confirm">Confirm password</Label>
+            <PasswordInput
+              id="confirm"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              aria-invalid={confirm !== '' && !form.password.startsWith(confirm)}
+              required
+            />
+          </div>
+          <p id="password-hint" className="col-span-2 text-xs text-muted-foreground">
             At least 8 characters.
           </p>
         </div>

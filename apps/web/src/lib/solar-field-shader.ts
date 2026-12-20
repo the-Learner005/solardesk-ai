@@ -52,6 +52,8 @@ float fbm(vec2 p, int steps) {
   return sum / (1.0 - size * 2.0);
 }
 
+// detail: 5 for the sky itself, 3 for its reflection, which leaves out the sun
+// because field() draws that as one smooth shape.
 vec3 sky(vec3 d, int detail) {
   float y = max(d.y, 0.0);
   vec3 col = mix(uLow, uMiddle, smoothstep(0.0, 0.26, y));
@@ -59,7 +61,8 @@ vec3 sky(vec3 d, int detail) {
 
   float near = max(dot(d, uSun), 0.0);
   float low = 1.0 - smoothstep(0.1, 0.8, uSun.y);
-  col += uGlow * (pow(near, 8.0) * 0.17 * low + pow(near, 80.0) * 0.4 + pow(near, 500.0) * 1.1 + pow(near, 2500.0) * 4.0 * (1.0 - uMoon)) * mix(1.0, 0.45, uMoon);
+  float direct = detail > 3 ? 1.0 : 0.0;
+  col += uGlow * (pow(near, 8.0) * 0.17 * low + direct * (pow(near, 80.0) * 0.4 + pow(near, 500.0) * 1.1 + pow(near, 2500.0) * 4.0 * (1.0 - uMoon))) * mix(1.0, 0.45, uMoon);
 
   if (uStars > 0.01 && detail > 3) {
     vec2 p = d.xy / (d.z + 0.6) * 260.0;
@@ -86,7 +89,7 @@ vec3 sky(vec3 d, int detail) {
     vec3 bright = mix(uLow, uDirect, 0.6) * (0.35 + 0.5 * min(uStrength, 1.4)) + uGlow * pow(near, 5.0) * 0.8 * low * (1.0 - uMoon);
     col = mix(col, mix(dark, bright, shade), cover * 0.8 * smoothstep(0.015, 0.16, y) * (1.0 - 0.75 * pow(near, 400.0)));
   }
-  return col + disc * face * lit * uDirect;
+  return col + direct * disc * face * lit * uDirect;
 }
 
 // How much of a pixel a thin line covers; far lines fade instead of flickering.
@@ -152,9 +155,12 @@ vec3 field(vec3 eye, vec3 dir) {
     vec3 glass = mix(vec3(0.006, 0.011, 0.026), vec3(0.009, 0.017, 0.04), own);
     glass += (cells * 0.13 + wires * 0.1) * vec3(0.8, 0.9, 1.0);
     vec3 col = glass * (sunlight * direct + shadeLight * 1.6);
-    float spark = max(dot(bounce, uSun), 0.0);
+    // The sun's reflection uses the shared angle of the table, not each panel's
+    // own, so it stays one shape that glides over the panels.
+    vec3 mirror = reflect(dir, UP);
+    float spark = max(dot(normalize(vec3(mirror.x, abs(mirror.y), mirror.z)), uSun), 0.0);
     col += sky(bounce, 3) * (edge * 1.25 + 0.05) * 0.85;
-    col += sunlight * (pow(spark, 1400.0) * 5.0 + pow(spark, 90.0) * 0.16) * smoothstep(-0.01, 0.03, uSun.y);
+    col += sunlight * (pow(spark, 900.0) * 0.16 + pow(spark, 160.0) * 0.07 + pow(spark, 30.0) * 0.035) * smoothstep(-0.01, 0.03, uSun.y);
     vec3 metal = vec3(0.5, 0.52, 0.55) * (sunlight * (direct * 0.8 + 0.06) + shadeLight * 1.3);
     return haze(mix(col, metal, frame), dir, dist);
   }

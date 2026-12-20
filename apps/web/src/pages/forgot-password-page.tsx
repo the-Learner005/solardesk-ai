@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/lib/auth-context'
+import { emailProblem } from '@/lib/validation'
 
 export function ForgotPasswordPage() {
   const { forgotPassword } = useAuth()
@@ -18,6 +19,8 @@ export function ForgotPasswordPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    const problem = emailProblem(email)
+    if (problem) return setError(problem)
     setSubmitting(true)
     try {
       await forgotPassword(email)

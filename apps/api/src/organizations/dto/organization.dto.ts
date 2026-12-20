@@ -6,7 +6,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { NormalizeEmail, Trim } from '../../common/transforms.js';
+import { NormalizeEmail, SingleLine, Trim } from '../../common/transforms.js';
 import type { MemberRole } from '../../generated/prisma/enums.js';
 
 export class CreateOrganizationDto {
@@ -15,6 +15,18 @@ export class CreateOrganizationDto {
   @MinLength(2)
   @MaxLength(120)
   name: string;
+
+  @SingleLine()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  city: string;
+
+  @SingleLine()
+  @IsString()
+  @MinLength(5)
+  @MaxLength(250)
+  address: string;
 }
 
 // SUPER_ADMIN is not here on purpose: that role comes only from creating

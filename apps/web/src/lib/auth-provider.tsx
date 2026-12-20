@@ -92,8 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }),
         )
       },
-      async createOrganization(name) {
-        const created = await api<OrganizationSummary>('/organizations', { body: { name } })
+      async createOrganization(input) {
+        const created = await api<OrganizationSummary>('/organizations', { body: input })
         await refresh()
         selectOrganization(created.id)
       },
