@@ -1,4 +1,4 @@
-// SolarDesk AI database schema.
+// Solar Pilot database schema.
 // Conventions: UUIDv7 primary keys, snake_case names in PostgreSQL,
 // timestamps with time zone, and organization_id on every tenant-owned table.
 
@@ -11,19 +11,119 @@ datasource db {
   provider = "postgresql"
 }
 
-/// A solar company using SolarDesk (the tenant).
+/// A solar company using Solar Pilot (the tenant).
 model Organization {
   id        String   @id @default(uuid(7)) @db.Uuid
   name      String
   phone     String?
   email     String?
   address   String?
+  /// Asked at sign-up. Null for companies created before that.
+  city      String?
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   customers Customer[]
+  members   OrganizationMember[]
 
   @@map("organizations")
+}
+
+/// What a member may do inside one organization.
+enum MemberRole {
+  SUPER_ADMIN // the company head: manages users
+  ADMIN
+  MEMBER
+  CLIENT
+
+  @@map("member_role")
+}
+
+enum MemberStatus {
+  ACTIVE
+  DISABLED
+
+  @@map("member_status")
+}
+
+/// A person who can log in. One account per email across the system;
+/// the same person can be a member of several organizations.
+model User {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  name               String
+  /// Always stored lowercase (enforced by a CHECK constraint in the migration).
+  email              String    @unique
+  passwordHash       String    @map("password_hash")
+  /// True when an admin set the first password; the user should change it.
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  /// Goes up on every password change, which invalidates older login tokens.
+  tokenVersion       Int       @default(0) @map("token_version")
+  /// Set when the user proves they own the email (sign-up code or reset link).
+  /// Null means the account is locked: login only sends a new code.
+  emailVerifiedAt    DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships OrganizationMember[]
+  authTokens  AuthToken[]
+
+  @@map("users")
+}
+
+/// What an emailed secret is for.
+enum AuthTokenPurpose {
+  VERIFY_EMAIL // 6-digit sign-up code
+  VERIFY_EMAIL_LINK // secret in the "confirm my email" link, sent with the code
+  RESET_PASSWORD // secret in a "forgot password" link
+
+  @@map("auth_token_purpose")
+}
+
+/// Short-lived secrets sent by email. Only a keyed hash (HMAC-SHA256) is
+/// stored; the plain code or link exists only in the email itself.
+model AuthToken {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   AuthTokenPurpose
+  tokenHash String           @map("token_hash")
+  /// Wrong guesses so far. Codes stop working after 5.
+  attempts  Int              @default(0)
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  /// Set once the secret is used, or when a newer one replaces it.
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // Tokens are only useful together with their user.
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // "The newest code of this kind for this user" (verify, resend cooldown).
+  @@index([userId, purpose, createdAt(sort: Desc)])
+  // Opening a reset link: find the token by its hash.
+  @@index([tokenHash])
+  @@map("auth_tokens")
+}
+
+/// Links a user to an organization, with the user's role in that organization.
+model OrganizationMember {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  role           MemberRole
+  status         MemberStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // A user is a member of an organization only once.
+  @@unique([organizationId, userId])
+  // Lets future tables point to (member, organization) so the member is always
+  // in the same organization as the row that references it.
+  @@unique([id, organizationId])
+  // At login: "which organizations is this user in?"
+  @@index([userId])
+  @@map("organization_members")
 }
 
 /// A person or business the organization sells to.
