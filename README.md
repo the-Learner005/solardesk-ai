@@ -38,7 +38,7 @@ PostgreSQL will serve as the primary source of truth.
 ### How the local setup works
 
 - The **API (NestJS)** runs directly on your machine with Node.js.
-- **Docker runs only the database**: PostgreSQL 18 with pgvector. Everyone gets the same database version without installing PostgreSQL. The settings are in `docker-compose.yml`.
+- **Docker runs only the supporting services**: PostgreSQL 18 with pgvector, and Mailpit, a fake email inbox. Everyone gets the same versions without installing anything. The settings are in `docker-compose.yml`.
 - Nothing is deployed. This setup is for local development only.
 
 ### Prerequisites
@@ -79,7 +79,7 @@ Then edit them:
 
 > The password in the root `.env` and the one inside `DATABASE_URL` must match, or the API cannot log in to the database.
 
-### 3. Start the database
+### 3. Start the database and the email inbox
 
 From the project root:
 
@@ -87,6 +87,8 @@ From the project root:
 docker compose up -d
 docker compose ps    # wait until postgres shows "healthy"
 ```
+
+Emails the app sends (sign-up codes, password-reset links) never reach real people in development. Read them at http://localhost:8025.
 
 Docker reads the password only the **first time** it creates the database. If you change it later, the existing database keeps the old one.
 
@@ -131,7 +133,7 @@ Run these from the project root:
 
 | Command | What it does |
 |---|---|
-| `docker compose stop` | Stop the database (your data is kept) |
+| `docker compose stop` | Stop the database and Mailpit (your data is kept) |
 | `docker compose up -d` | Start it again |
 
 ### Common problems

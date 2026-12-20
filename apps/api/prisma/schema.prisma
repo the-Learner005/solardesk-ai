@@ -47,21 +47,57 @@ enum MemberStatus {
 /// A person who can log in. One account per email across the system;
 /// the same person can be a member of several organizations.
 model User {
-  id                 String   @id @default(uuid(7)) @db.Uuid
+  id                 String    @id @default(uuid(7)) @db.Uuid
   name               String
   /// Always stored lowercase (enforced by a CHECK constraint in the migration).
-  email              String   @unique
-  passwordHash       String   @map("password_hash")
+  email              String    @unique
+  passwordHash       String    @map("password_hash")
   /// True when an admin set the first password; the user should change it.
-  mustChangePassword Boolean  @default(false) @map("must_change_password")
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
   /// Goes up on every password change, which invalidates older login tokens.
-  tokenVersion       Int      @default(0) @map("token_version")
-  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tokenVersion       Int       @default(0) @map("token_version")
+  /// Set when the user proves they own the email (sign-up code or reset link).
+  /// Null means the account is locked: login only sends a new code.
+  emailVerifiedAt    DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   memberships OrganizationMember[]
+  authTokens  AuthToken[]
 
   @@map("users")
+}
+
+/// What an emailed secret is for.
+enum AuthTokenPurpose {
+  VERIFY_EMAIL // 6-digit sign-up code
+  RESET_PASSWORD // secret in a "forgot password" link
+
+  @@map("auth_token_purpose")
+}
+
+/// Short-lived secrets sent by email. Only a keyed hash (HMAC-SHA256) is
+/// stored; the plain code or link exists only in the email itself.
+model AuthToken {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   AuthTokenPurpose
+  tokenHash String           @map("token_hash")
+  /// Wrong guesses so far. Codes stop working after 5.
+  attempts  Int              @default(0)
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  /// Set once the secret is used, or when a newer one replaces it.
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  // Tokens are only useful together with their user.
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // "The newest code of this kind for this user" (verify, resend cooldown).
+  @@index([userId, purpose, createdAt(sort: Desc)])
+  // Opening a reset link: find the token by its hash.
+  @@index([tokenHash])
+  @@map("auth_tokens")
 }
 
 /// Links a user to an organization, with the user's role in that organization.

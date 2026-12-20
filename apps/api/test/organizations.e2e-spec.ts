@@ -2,6 +2,8 @@ import request from 'supertest';
 import {
   bearer,
   createTestApp,
+  login as loginAs,
+  mailsTo,
   PASSWORD,
   signup,
   uniqueEmail,
@@ -45,12 +47,9 @@ describe('Organizations and members (e2e)', () => {
       .send(body);
   }
 
-  async function login(email: string, password: string): Promise<Session> {
-    const res = await http()
-      .post('/auth/login')
-      .send({ email, password })
-      .expect(200);
-    return res.body as Session;
+  // A new member's first login also enters the emailed code (see helpers.ts).
+  function login(email: string, password: string): Promise<Session> {
+    return loginAs(app, email, password);
   }
 
   describe('adding members', () => {
@@ -75,7 +74,9 @@ describe('Organizations and members (e2e)', () => {
         },
       });
 
+      // First login: Sajjad proves the email is his with an emailed code.
       const sajjad = await login(sajjadEmail, 'temporary-pass-1');
+      expect(mailsTo(sajjadEmail)).toHaveLength(1);
       expect(sajjad.user.mustChangePassword).toBe(true);
       expect(sajjad.organizations).toEqual([
         { id: solarScholarId, name: 'Solar Scholar', role: 'ADMIN' },

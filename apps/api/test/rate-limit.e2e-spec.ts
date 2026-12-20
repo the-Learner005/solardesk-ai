@@ -1,7 +1,14 @@
 import request from 'supertest';
-import { createTestApp, uniqueEmail, type TestApp } from './helpers.js';
+import {
+  createTestApp,
+  db,
+  mailsTo,
+  PASSWORD,
+  uniqueEmail,
+  type TestApp,
+} from './helpers.js';
 
-describe('Login rate limit (e2e)', () => {
+describe('Rate limits (e2e)', () => {
   let app: TestApp;
 
   beforeAll(async () => {
@@ -22,5 +29,25 @@ describe('Login rate limit (e2e)', () => {
       await attempt().expect(401);
     }
     await attempt().expect(429);
+  });
+
+  it('blocks the 6th sign-up within a minute: no account, no email', async () => {
+    const attempt = (email: string) =>
+      request(app.getHttpServer()).post('/auth/signup').send({
+        organizationName: 'Bot Solar',
+        name: 'Bot',
+        email,
+        password: PASSWORD,
+      });
+
+    for (let i = 0; i < 5; i++) {
+      await attempt(uniqueEmail('bot')).expect(201);
+    }
+    const blocked = uniqueEmail('bot-blocked');
+    await attempt(blocked).expect(429);
+    expect(mailsTo(blocked)).toHaveLength(0);
+    expect(
+      await db(app).user.findUnique({ where: { email: blocked } }),
+    ).toBeNull();
   });
 });

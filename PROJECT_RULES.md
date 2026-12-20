@@ -435,7 +435,20 @@ Do not:
 
 When reviewing your own implementation, actively look for security vulnerabilities, race conditions, N+1 queries, missing indexes, tenant data leaks, and inconsistent database state.
 
-## 21. Implementation decision rule
+## 21. Responsive, mobile-first UI
+
+Owners and sales staff use SolarDesk on their phones, often at customer sites. Every screen must work well on a phone, not only on a desktop.
+
+Rules:
+
+- Design every page and component mobile-first: start from a phone width (360 px), then add tablet and desktop layouts with Tailwind breakpoints (`sm`, `md`, `lg`).
+- No sideways scrolling of the page on phones. Show wide tables as stacked cards on phones, and as tables from `md` up.
+- Touch targets are at least 44 × 44 px.
+- Forms use one column on phones. Dialogs and sheets fit the screen height and scroll inside.
+- Respect safe areas (notch and home bar) on fixed bars.
+- Check every new or changed screen at phone, tablet and desktop widths before marking it done.
+
+## 22. Implementation decision rule
 
 For every feature, prioritize in this order:
 

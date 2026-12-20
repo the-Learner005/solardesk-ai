@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ApiError } from '@/lib/api'
 import { useAuth } from '@/lib/auth-context'
 
 export function LoginPage() {
@@ -28,6 +29,14 @@ export function LoginPage() {
       const from = (location.state as { from?: string } | null)?.from
       navigate(from ?? '/', { replace: true })
     } catch (err) {
+      // Right password, but the email is not verified yet: the API has sent
+      // a code, so go to the code screen.
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        navigate(`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`, {
+          state: { notice: err.message },
+        })
+        return
+      }
       setError((err as Error).message)
       setSubmitting(false)
     }
@@ -56,7 +65,15 @@ export function LoginPage() {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Password</Label>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="password">Password</Label>
+            <Link
+              to="/forgot-password"
+              className="-my-2 py-2 text-sm text-primary hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
           <Input
             id="password"
             type="password"

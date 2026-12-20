@@ -9,8 +9,8 @@ import {
   type TestApp,
 } from './helpers.js';
 
-// Note: password routes allow 10 requests per minute per IP, and every test
-// here comes from the same IP. Keep each route under 10 calls in this file.
+// Note: every test here comes from the same IP. Per app, keep sign-up within
+// 5 calls and the other password routes within 10 (the limits per minute).
 describe('Auth (e2e)', () => {
   let app: TestApp;
   let anosh: Session;
@@ -78,6 +78,20 @@ describe('Auth (e2e)', () => {
       expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([
         201, 409,
       ]);
+    });
+  });
+
+  describe('sign-up input', () => {
+    // Its own app, so these calls have their own rate limit.
+    let inputApp: TestApp;
+    const http = () => request(inputApp.getHttpServer());
+
+    beforeAll(async () => {
+      inputApp = await createTestApp();
+    });
+
+    afterAll(async () => {
+      await inputApp.close();
     });
 
     it('rejects invalid input', async () => {

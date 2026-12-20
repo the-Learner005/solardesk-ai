@@ -31,10 +31,13 @@ export interface Member {
 
 export class ApiError extends Error {
   readonly status: number
+  /** A machine-readable reason from the API, e.g. 'EMAIL_NOT_VERIFIED'. */
+  readonly code: string | undefined
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
@@ -91,16 +94,21 @@ export async function api<T>(
 
   if (!response.ok) {
     if (response.status === 401 && token) onUnauthorized?.()
-    throw new ApiError(response.status, errorMessage(response.status, data))
+    const code = (data as { error?: unknown } | null)?.error
+    throw new ApiError(
+      response.status,
+      errorMessage(response.status, data),
+      typeof code === 'string' ? code : undefined,
+    )
   }
   return data as T
 }
 
 function errorMessage(status: number, data: unknown): string {
+  if (status === 429) return 'Too many attempts. Please wait a minute and try again.'
   const message = (data as { message?: unknown } | null)?.message
   if (Array.isArray(message)) return capitalize(message.join('. '))
   if (typeof message === 'string') return message
-  if (status === 429) return 'Too many attempts. Please wait a minute and try again.'
   return 'Something went wrong. Please try again.'
 }
 

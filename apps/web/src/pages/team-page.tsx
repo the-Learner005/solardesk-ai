@@ -1,6 +1,7 @@
 import { Loader2, Lock, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
+import { APP_NAME } from '@/lib/brand'
 import { FormError } from '@/components/form-error'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -91,8 +92,41 @@ export function TeamPage() {
       ) : (
         <section className="overflow-hidden rounded-xl border border-border bg-card">
           <FormError message={error} />
-          <div className="overflow-x-auto">
-            <Table className="min-w-[560px]">
+
+          {/* Phones: one card per member, no sideways scrolling. */}
+          <ul className="divide-y divide-border md:hidden">
+            {members === null && !error
+              ? Array.from({ length: 3 }, (_, i) => (
+                  <li key={i} className="px-4 py-3">
+                    <Skeleton className="h-12 w-full" />
+                  </li>
+                ))
+              : members?.map((member) => (
+                  <li key={member.id} className="flex items-start gap-3 px-4 py-3.5">
+                    <MemberAvatar name={member.user.name} />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate font-medium text-foreground">{member.user.name}</span>
+                        <span className="truncate text-xs text-muted-foreground">{member.user.email}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                        <Badge variant="outline" className={ROLE_BADGE[member.role]}>
+                          {ROLE_LABELS[member.role]}
+                        </Badge>
+                        <span className={member.status === 'ACTIVE' ? 'text-foreground' : undefined}>
+                          {member.status === 'ACTIVE' ? 'Active' : 'Disabled'}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">Added {formatAdded(member.createdAt)}</span>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+          </ul>
+
+          {/* Tablets and desktops: the full table. */}
+          <div className="hidden overflow-x-auto md:block">
+            <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="w-[46%] px-4 text-[0.7rem] tracking-wider text-muted-foreground uppercase">Name</TableHead>
@@ -114,9 +148,7 @@ export function TeamPage() {
                       <TableRow key={member.id}>
                         <TableCell className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">
-                              {initials(member.user.name)}
-                            </span>
+                            <MemberAvatar name={member.user.name} />
                             <div className="flex min-w-0 flex-col">
                               <span className="truncate font-medium text-[#f2f2ec]">{member.user.name}</span>
                               <span className="truncate text-xs text-muted-foreground">{member.user.email}</span>
@@ -132,7 +164,7 @@ export function TeamPage() {
                           {member.status === 'ACTIVE' ? 'Active' : 'Disabled'}
                         </TableCell>
                         <TableCell className="px-4 text-right text-muted-foreground tabular-nums">
-                          {new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(member.createdAt))}
+                          {formatAdded(member.createdAt)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -151,6 +183,20 @@ export function TeamPage() {
         />
       ) : null}
     </div>
+  )
+}
+
+const ADDED_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+function formatAdded(createdAt: string) {
+  return ADDED_DATE.format(new Date(createdAt))
+}
+
+function MemberAvatar({ name }: { name: string }) {
+  return (
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold">
+      {initials(name)}
+    </span>
   )
 }
 
@@ -188,7 +234,7 @@ function AddMemberDialog({
       )
       toast.success(
         result.linkedExistingAccount
-          ? `${result.member.user.name} already had a SolarDesk account and can now open this company.`
+          ? `${result.member.user.name} already had a ${APP_NAME} account and can now open this company.`
           : `Account created. Share the temporary password with ${result.member.user.name}.`,
       )
       setForm(empty)
@@ -208,7 +254,7 @@ function AddMemberDialog({
           <DialogHeader>
             <DialogTitle>Add member</DialogTitle>
             <DialogDescription>
-              They log in with their email. If they already use SolarDesk with another company,
+              They log in with their email. If they already use {APP_NAME} with another company,
               they keep their own password.
             </DialogDescription>
           </DialogHeader>

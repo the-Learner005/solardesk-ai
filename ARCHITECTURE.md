@@ -16,8 +16,8 @@ It is a **modular monolith**: one NestJS backend, split into modules by business
 with one PostgreSQL database. There are no microservices.
 
 ```
-Browser (React)  ──REST + auth token──►  NestJS API  ──Prisma──►  PostgreSQL (+ pgvector)
-   planned                                 built                     built (Docker locally)
+Browser (React)  ──REST + Bearer token──►  NestJS API  ──Prisma──►  PostgreSQL (+ pgvector)
+   built                                     built                     built (Docker locally)
 ```
 
 ## 2. Repository layout
@@ -27,38 +27,48 @@ npm workspaces monorepo (`"workspaces": ["apps/*"]` in the root `package.json`).
 ```
 solardesk-ai/
 ├── apps/
-│   └── api/                  NestJS backend (built)
-│       ├── prisma/
-│       │   ├── schema.prisma     database models
-│       │   └── migrations/       SQL migrations, committed to Git
-│       ├── prisma.config.ts      Prisma CLI settings (schema, migrations, DATABASE_URL)
-│       ├── src/
-│       │   ├── main.ts           starts the HTTP server
-│       │   ├── app.module.ts     root module
-│       │   ├── config/           environment validation
-│       │   ├── prisma/           PrismaModule + PrismaService (database access)
-│       │   └── generated/prisma/ generated Prisma client (gitignored, from `prisma generate`)
-│       └── test/                 end-to-end tests
-├── docs/roadmap.html         project roadmap
-├── docker-compose.yml        local PostgreSQL
-└── *.md                      project documentation
+│   ├── api/                      NestJS backend
+│   │   ├── prisma/               schema.prisma + migrations (committed)
+│   │   ├── prisma.config.ts      Prisma CLI settings
+│   │   ├── src/
+│   │   │   ├── main.ts           starts the HTTP server
+│   │   │   ├── app.module.ts     root module, global guards and validation
+│   │   │   ├── auth/             sign-up, login, tokens, passwords, guards, decorators
+│   │   │   ├── organizations/    companies, members, OrganizationAccessGuard
+│   │   │   ├── health/           GET /health
+│   │   │   ├── common/           small shared helpers
+│   │   │   ├── config/           environment validation
+│   │   │   ├── prisma/           PrismaModule + PrismaService
+│   │   │   └── generated/prisma/ generated Prisma client (gitignored)
+│   │   └── test/                 end-to-end tests (real PostgreSQL test database)
+│   └── web/                      React frontend
+│       └── src/
+│           ├── main.tsx, App.tsx routes and providers
+│           ├── components/ui/    shadcn/ui components (our own copies)
+│           ├── components/       app frame, sidebar, logo, dialogs
+│           ├── pages/            one file per screen
+│           └── lib/              API client, auth state, helpers
+├── docs/                         roadmap and design documents
+├── docker-compose.yml            local PostgreSQL
+└── *.md                          project documentation
 ```
-
-Planned: `apps/web` for the React frontend.
 
 ## 3. Technology
 
 | Area | Choice | Status |
 |---|---|---|
-| Runtime | Node.js 26 (`.nvmrc`), ES modules (`"type": "module"`) | built |
+| Runtime | Node.js 26 (`.nvmrc`), ES modules | built |
 | Backend | NestJS 12 + TypeScript | built |
 | Database | PostgreSQL 18 with pgvector (`pgvector/pgvector` image) | built |
 | ORM | Prisma 7 with the `@prisma/adapter-pg` driver adapter | built |
 | Config | `@nestjs/config`, validated at startup | built |
-| Tests | Vitest + Supertest | scaffold only |
+| Auth | Argon2id password hashes, JWT (HS256, 8 h), membership-based roles | built |
+| Validation | `class-validator` DTOs, global `ValidationPipe` (unknown fields rejected) | built |
+| Rate limiting | `@nestjs/throttler`: 100/min per IP, 10/min on password routes | built |
+| Tests | Vitest + Supertest; e2e against a separate `_test` database | built |
 | Lint / format | oxlint, Prettier | built |
-| Frontend | React + TypeScript | planned |
-| Auth | Password hashing + JWT, membership-based RBAC | planned (Phase 1) |
+| Frontend | React 19 + Vite + TypeScript, React Router | built |
+| UI | Tailwind CSS 4 + shadcn/ui (Radix), Inter + Space Grotesk, solar dark theme | built |
 | CI | GitHub Actions | planned (Phase 1) |
 | Queues / cache | Redis + BullMQ, only when needed | planned (Phase 4 at the earliest) |
 | AI | LLM APIs + pgvector | planned (Phase 6) |
@@ -69,68 +79,91 @@ Planned: `apps/web` for the React frontend.
 
 | Module | Responsibility |
 |---|---|
-| `AppModule` | Root module. Loads `ConfigModule` (global, validated) and `PrismaModule`. |
-| `ConfigModule` | Reads environment variables. `validateEnv` stops startup if `DATABASE_URL` is missing. |
-| `PrismaModule` | `@Global()` module exporting `PrismaService`, so any service can inject it. |
-| `PrismaService` | Extends `PrismaClient`. Builds the `PrismaPg` adapter from `DATABASE_URL`, runs `SELECT 1` on startup (fail fast), disconnects on shutdown. |
-
-`AppController`/`AppService` are the NestJS starter "Hello World" and will be replaced.
+| `AppModule` | Root. Loads config, throttling, Prisma, Auth, Organizations. Registers the global guards (rate limit, then login check) and the global `ValidationPipe`. |
+| `PrismaModule` | `@Global()` module exporting `PrismaService` (connects on startup with `SELECT 1`). |
+| `AuthModule` | `POST /auth/signup`, `/verify-email`, `/resend-code`, `/login`, `/forgot-password`, `/reset-password`, `/change-password`; `GET /auth/me`. `PasswordService` (Argon2id), `AuthTokensService` (emailed codes and reset links, stored as HMAC hashes), JWT setup. |
+| `MailModule` | `@Global()`; `MailService` sends email over SMTP with Nodemailer. Development: Mailpit (http://localhost:8025). Auth emails are sent in the background so response times do not reveal which emails have accounts. |
+| `JwtAuthGuard` (global) | Every route needs a valid token unless marked `@Public()`. Checks the token's `tv` against `users.token_version`. |
+| `OrganizationsModule` | `POST /organizations`, `GET /organizations/:orgId`, `GET`/`POST /organizations/:orgId/members`. |
+| `OrganizationAccessGuard` | On every `:orgId` route: the user must have an ACTIVE membership there and a role allowed by `@Roles()`. Puts the membership on the request. |
+| `HealthController` | `GET /health`, public. |
 
 ### Planned (one module per business area)
 
 | Module | Phase | Responsibility |
 |---|---|---|
-| Auth | 1 | Sign-up, login, password hashing, tokens |
-| Organizations / Members | 1 | Organizations, membership, roles, invitations |
-| Customers | 2 | Customer CRUD, search, assignment, status |
-| Products | 3 | Products and prices |
+| Customers | 2 | Clients CRUD, search, assignment |
+| Projects | 2 | Installations per client, status |
+| Products | 3 | Catalogue: categories, brands, products, prices |
 | Quotations | 3 | Quotes with item snapshots, server-side totals, PDF |
+| Invoices / Payments | 3b | Invoices from quotations, manual payment recording |
 | Follow-ups | 4 | Reminders and activity timeline |
 | WhatsApp | 5 | Incoming messages, sending quotations |
 | AI Assistant | 6 | Natural-language questions over business data |
 | Dashboard | 7 | Reports and statistics |
 
-Each module keeps controllers thin; business logic lives in services; database access goes
-through the injected `PrismaService`.
+Controllers stay thin; business logic lives in services; database access goes through the
+injected `PrismaService`.
 
-## 5. Request flow (planned, from Phase 1)
+## 5. Request flow (built)
 
 ```
-Request + token
-  → Auth guard: who is the user? (authentication)
-  → Membership check: is the user a member of this organization, and with which role? (authorization)
-  → Controller: validate input with DTOs
-  → Service: business logic; every query scoped by organizationId
-  → PrismaService → PostgreSQL
+Request + "Authorization: Bearer <token>"
+  → ThrottlerGuard: too many requests from this IP? → 429
+  → JwtAuthGuard: valid token, user exists, token_version matches? else 401
+  → OrganizationAccessGuard (routes with :orgId): ACTIVE member? else 404; role allowed? else 403
+  → ValidationPipe: body matches the DTO? else 400
+  → Controller → Service (queries scoped by organizationId) → PrismaService → PostgreSQL
 ```
 
-The organization a request acts on is never trusted from the client alone: it is checked
-against the user's memberships on the server (PROJECT_RULES §3, §4).
+The organization a request acts on always comes from the verified membership, never from the
+request alone (PROJECT_RULES §3, §4).
 
-## 6. Key technical decisions
+## 6. Frontend (built)
+
+- **Routing:** `/login`, `/signup`, `/verify-email`, `/forgot-password` (only when logged out);
+  `/team`, `/change-password` (only when logged in); `/reset-password` (always). `/` is the
+  dashboard (only when logged in). A user with a temporary password is sent to `/change-password` first.
+- **Auth state:** `AuthProvider` loads `/auth/me` on start, keeps the user, their companies and
+  the active company (saved in localStorage). Any 401 logs the user out.
+- **API calls:** `lib/api.ts` calls `/api/...`; in development Vite forwards `/api` to the API on
+  port 3000, so the browser sees one origin and no CORS setup is needed.
+- **Layout:** sidebar with company switcher and user menu on desktop; on phones a top bar
+  (menu opens the sidebar as a sheet) and a bottom tab bar.
+- **Theme:** always dark. Background `#0b0d0c`, primary (actions) solar yellow `#f5b400`,
+  success green `#22c55e`. Root font size 15px, so `text-sm` is about 13px. Colours live as CSS
+  variables in `src/index.css`.
+
+## 7. Key technical decisions
 
 | Decision | Reason |
 |---|---|
-| Modular monolith | One deployable app is simplest to build and run; modules keep areas separate so parts can be split later if ever needed. |
-| Shared database, `organizationId` on every tenant-owned row | Simplest multi-tenant model; isolation enforced in queries and constraints. Details in DATABASE_DESIGN.md. |
-| Users belong to organizations through a membership table | A user can be in several organizations with a different role in each (PROJECT_RULES §3). |
-| PostgreSQL in Docker for local development | Same version for everyone, one command to start, no local install. |
-| pgvector image from the start | The AI assistant will need vector search; keeping vectors in PostgreSQL avoids a second database. |
-| Prisma 7 with `adapter-pg` | Current Prisma; type-safe queries; migrations tracked in Git. |
-| `prisma.config.ts` loads `apps/api/.env` only if it exists | Local development uses the file; CI and production use real environment variables. |
-| Generated Prisma client in `src/generated/prisma`, gitignored | Always rebuilt from the schema with `prisma generate`; avoids stale committed code. |
-| Startup `SELECT 1` and env validation | A wrong password or stopped database fails at startup, not on the first real request. |
-| UUIDv7 primary keys | Safe to expose in URLs (not guessable sequential numbers) and time-ordered, so indexes stay efficient. |
+| Modular monolith | One deployable app is simplest to build and run; modules keep areas separate. |
+| Shared database, `organizationId` on every tenant-owned row | Simplest multi-tenant model; isolation enforced in queries and constraints. |
+| One account per email; membership table with a role per company | A person (e.g. an owner of two companies) has one login and one password; each company controls only the membership. |
+| An existing account added to another company keeps its own name and password | One company must never be able to change another company's user. |
+| "Not found" for companies the user is not in | IDs of other companies cannot be discovered. |
+| `token_version` in the token | Changing the password invalidates every older token, without a token blacklist. |
+| Same login error for unknown email and wrong password (and the same timing) | Attackers cannot find out which emails have accounts. |
+| PostgreSQL in Docker for local development | Same version for everyone, one command to start. |
+| pgvector image from the start | The AI assistant will need vector search in the same database. |
+| Prisma 7 with `adapter-pg` | Type-safe queries; migrations tracked in Git. |
+| Generated Prisma client gitignored | Always rebuilt from the schema with `prisma generate`. |
+| e2e tests on `<db>_test`, created and migrated automatically | Real database behaviour (constraints, transactions) without touching dev data. |
+| shadcn/ui instead of a full admin template | Components are copied into the project, so we own and restyle them; no demo pages to remove. |
+| UUIDv7 primary keys | Not guessable, and time-ordered so indexes stay efficient. |
 
-## 7. Local development
+## 8. Local development
 
 ```
-docker compose up -d                 # from the root: start PostgreSQL
-cd apps/api
-npx prisma migrate dev               # apply migrations
-npx prisma generate                  # build the Prisma client
-npm run start:dev                    # start the API (logs "Connected to PostgreSQL")
+docker compose up -d                 # from the root: start PostgreSQL and Mailpit (emails: http://localhost:8025)
+cd apps/api && npx prisma migrate dev && npx prisma generate
+npm run dev:api                      # from the root: API on http://localhost:3000
+npm run dev:web                      # from the root: web app on http://localhost:5173
 ```
 
-Environment: root `.env` (Docker: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`) and
-`apps/api/.env` (`DATABASE_URL`). Neither is committed; see `.env.example`.
+Tests (from `apps/api`): `npm test` (unit), `npm run test:e2e` (end-to-end).
+
+Environment: root `.env` (Docker) and `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, optional
+`SMTP_*`, `MAIL_FROM`, `WEB_APP_URL`; the email defaults match Mailpit).
+Neither is committed; see `.env.example` and `apps/api/.env.example`.

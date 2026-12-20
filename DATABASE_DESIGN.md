@@ -69,16 +69,81 @@ Indexes, each matching a known query:
 No unique constraint on phone or email yet. Whether duplicates are allowed within one
 organization is an open question (section 5).
 
+### users (Phase 1)
+Migration: `add_users_and_members`. A person who can log in. **Not** tenant-owned: one account
+per email across the system, and the same person can be a member of several organizations.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID | PK |
+| name | text | required |
+| email | text | UNIQUE; CHECK `email = lower(email)` (hand-written in the migration) |
+| password_hash | text | Argon2id hash; never returned by the API |
+| must_change_password | boolean | true when an admin set a temporary password |
+| token_version | int | +1 on every password change; tokens carrying an older value are rejected |
+| email_verified_at | timestamptz(3), nullable | Set by the sign-up code or a reset link. Null = locked: login only sends a new code. Existing users were set to `created_at` by the migration |
+| created_at, updated_at | timestamptz(3) | |
+
+### auth_tokens (Phase 1)
+Migration: `add_email_verification_and_password_reset`. Short-lived secrets sent by email.
+Not tenant-owned (belongs to a user).
+
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID | PK |
+| user_id | UUID | FK → users.id, `ON DELETE CASCADE` (tokens are useless without their user) |
+| purpose | enum `auth_token_purpose` | `VERIFY_EMAIL` (6-digit code), `RESET_PASSWORD` (link secret) |
+| token_hash | text | HMAC-SHA256 of the secret, keyed with the server secret. The plain code/link is never stored |
+| attempts | int | Wrong guesses; CHECK `attempts >= 0`; a code stops working after 5 |
+| expires_at | timestamptz(3) | 15 minutes for codes, 30 for reset links |
+| used_at | timestamptz(3), nullable | Set when used, or when a newer token of the same kind replaces it |
+| created_at | timestamptz(3) | Also used for the 1-per-minute resend limit |
+
+| Index | Why |
+|---|---|
+| `(user_id, purpose, created_at DESC)` | "Newest code of this kind for this user" (verify, resend limit) |
+| `(token_hash)` | Opening a reset link finds the token by its hash |
+
+Rules:
+- Why a keyed hash: a 6-digit code has only 1,000,000 values, so a plain SHA-256 could be
+  reversed by trying them all. Without the server secret, a database copy reveals nothing.
+- Single use is enforced with `UPDATE ... WHERE used_at IS NULL` and checking the row count,
+  so two requests at the same moment cannot both use one token.
+- Attempts are counted with one atomic `UPDATE ... WHERE attempts < 5` before the code is
+  compared, so parallel guesses cannot get more than 5 tries.
+- Issuing a token locks the user row (`SELECT ... FOR UPDATE`), so the resend limit cannot be
+  bypassed by parallel requests.
+
+### organization_members (Phase 1)
+Links a user to an organization with the user's role **in that organization**.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID | PK |
+| organization_id | UUID | FK → organizations.id, `ON DELETE RESTRICT` |
+| user_id | UUID | FK → users.id, `ON DELETE RESTRICT` |
+| role | enum `member_role` | `SUPER_ADMIN`, `ADMIN`, `MEMBER`, `CLIENT` |
+| status | enum `member_status` | `ACTIVE` (default), `DISABLED` |
+| created_at, updated_at | timestamptz(3) | |
+
+| Constraint / index | Why |
+|---|---|
+| UNIQUE `(organization_id, user_id)` | A user is a member of an organization only once; also serves "members of this organization" |
+| UNIQUE `(id, organization_id)` | Lets future tables reference a member *of the same organization* with a composite foreign key |
+| INDEX `(user_id)` | At login: "which organizations is this user in?" |
+
+Rules:
+- `SUPER_ADMIN` comes only from creating the organization (sign-up or `POST /organizations`);
+  it cannot be given through "add member".
+- Members are disabled, not deleted, so history keeps who did what.
+- An organization sees only its own memberships and the member's name and email, nothing about
+  the person's other organizations.
+
 ## 4. Planned tables
 
-Designs are confirmed in this file before each phase is implemented.
-
-### Phase 1: Login
-- **users**: the person: name, email, password hash. Not tenant-owned; a user may belong to
-  several organizations. Email unique across the system (it is the login identifier).
-- **organization_members**: joins a user to an organization, with the user's role in that
-  organization (`OWNER`, `SALESPERSON`; kept extensible). One row per user per organization
-  (unique `(organization_id, user_id)`).
+Designs are confirmed in this file before each phase is implemented. The full proposal for
+later phases is in [docs/database-design.pdf](docs/database-design.pdf) (v1; its role names
+predate the Phase 1 decision above).
 
 ### Later phases
 - Customers (Phase 2): assigned salesperson, status (new, quoted, won, lost) → index `(organization_id, status)`.
@@ -86,7 +151,7 @@ Designs are confirmed in this file before each phase is implemented.
   quantity, unit price, tax and totals; totals calculated on the server; quotation numbers
   generated without race conditions.
 - Follow-ups and activity timeline (Phase 4).
-- Invoices and manual payments (later): partial payments, payment history, idempotency keys
+- Invoices and manual payments (Phase 3b): partial payments, payment history, idempotency keys
   (PROJECT_RULES §7, §10). No payment gateway.
 - Audit log (PROJECT_RULES §15).
 

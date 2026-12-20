@@ -18,5 +18,15 @@ services:
       timeout: 5s
       retries: 10
 
+  # Development only: a fake email inbox. The API sends every email here
+  # (SMTP on port 1025) and you read them at http://localhost:8025.
+  # Nothing is delivered to real people.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   postgres_data:

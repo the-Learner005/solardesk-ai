@@ -62,7 +62,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         applySession(await api<Session>('/auth/login', { body: { email, password } }), remember)
       },
       async signup(input) {
-        applySession(await api<Session>('/auth/signup', { body: input }), true)
+        return api<{ email: string }>('/auth/signup', { body: input })
+      },
+      async verifyEmail(email, code) {
+        applySession(await api<Session>('/auth/verify-email', { body: { email, code } }), true)
+      },
+      async resendCode(email) {
+        await api('/auth/resend-code', { body: { email } })
+      },
+      async forgotPassword(email) {
+        await api('/auth/forgot-password', { body: { email } })
+      },
+      async resetPassword(token, newPassword) {
+        applySession(
+          await api<Session>('/auth/reset-password', { body: { token, newPassword } }),
+          true,
+        )
       },
       async changePassword(currentPassword, newPassword) {
         applySession(

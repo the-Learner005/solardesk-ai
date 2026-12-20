@@ -4,9 +4,12 @@ import { AppLayout } from '@/components/app-layout'
 import { useAuth } from '@/lib/auth-context'
 import { ChangePasswordPage } from '@/pages/change-password-page'
 import { DashboardPage } from '@/pages/dashboard-page'
+import { ForgotPasswordPage } from '@/pages/forgot-password-page'
 import { LoginPage } from '@/pages/login-page'
+import { ResetPasswordPage } from '@/pages/reset-password-page'
 import { SignupPage } from '@/pages/signup-page'
 import { TeamPage } from '@/pages/team-page'
+import { VerifyEmailPage } from '@/pages/verify-email-page'
 
 export default function App() {
   return (
@@ -15,7 +18,11 @@ export default function App() {
         <Route element={<OnlyWhenLoggedOut />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignupPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         </Route>
+        {/* Works signed in or out: the emailed link always wins. */}
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<OnlyWhenLoggedIn />}>
           <Route path="/change-password" element={<ChangePasswordPage />} />
           <Route element={<AppLayout />}>

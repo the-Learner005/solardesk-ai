@@ -15,5 +15,24 @@ export function validateEnv(config: Record<string, unknown>) {
     );
   }
 
-  return config;
+  // Email settings. The defaults match Mailpit from docker-compose.yml, so
+  // local development works without setting anything.
+  const smtpPort = Number(config.SMTP_PORT ?? 1025);
+  if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+    throw new Error('SMTP_PORT must be a port number, e.g. 1025');
+  }
+
+  // Links in emails (password reset) point to the web app.
+  const webAppUrl = config.WEB_APP_URL ?? 'http://localhost:5173';
+  if (typeof webAppUrl !== 'string' || !URL.canParse(webAppUrl)) {
+    throw new Error('WEB_APP_URL must be a full URL, e.g. http://localhost:5173');
+  }
+
+  return {
+    ...config,
+    SMTP_HOST: config.SMTP_HOST ?? '127.0.0.1',
+    SMTP_PORT: smtpPort,
+    MAIL_FROM: config.MAIL_FROM ?? 'SolarDesk <no-reply@solardesk.local>',
+    WEB_APP_URL: webAppUrl.replace(/\/+$/, ''),
+  };
 }
