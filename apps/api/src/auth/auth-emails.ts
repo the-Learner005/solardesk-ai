@@ -1,10 +1,16 @@
+import {
+  APP_NAME,
+  button,
+  codeBox,
+  emailLayout,
+  greeting,
+  note,
+  paragraph,
+} from '../mail/email-layout.js';
 import type { MailMessage } from '../mail/mail.service.js';
 
-/** The product name people see in emails. */
-const APP_NAME = 'Solar Pilot';
-
-// The words of the auth emails, kept apart from the logic.
-// Names come from users, so they are escaped before going into HTML.
+// The words of the auth emails, kept apart from the logic and the design.
+// Each email also has a plain-text version, for programs that show no HTML.
 
 export function verificationCodeEmail(
   to: string,
@@ -12,22 +18,34 @@ export function verificationCodeEmail(
   code: string,
   minutesValid: number,
 ): MailMessage {
+  const intro = `Enter this code in ${APP_NAME} to confirm that this email address is yours.`;
+  const validity = `The code works once, for ${minutesValid} minutes.`;
+  const advice = `${APP_NAME} will never ask for it by phone, message or email. If you did not request it, ignore this email: nobody can open the account without the code.`;
+  const reason = `You received this because ${to} was used to sign up or sign in to ${APP_NAME}.`;
+
   return {
     to,
-    subject: `${code} is your ${APP_NAME} code`,
-    text: [
-      `Hi ${name},`,
-      '',
-      `Your ${APP_NAME} verification code is: ${code}`,
-      '',
-      `It works for ${minutesValid} minutes. If you did not sign up, ignore this email.`,
-    ].join('\n'),
-    html: layout(`
-      <p>Hi ${escapeHtml(name)},</p>
-      <p>Your ${APP_NAME} verification code is:</p>
-      <p style="font-size:30px;font-weight:700;letter-spacing:6px;margin:18px 0">${code}</p>
-      <p style="color:#5b6475">It works for ${minutesValid} minutes. If you did not sign up, ignore this email.</p>
-    `),
+    subject: `Your ${APP_NAME} verification code`,
+    text: plainText([
+      greeting(name),
+      intro,
+      code,
+      validity,
+      `Keep this code private. ${advice}`,
+      reason,
+    ]),
+    html: emailLayout({
+      preview: `Confirm your email address. ${validity}`,
+      heading: 'Confirm your email address',
+      body: [
+        paragraph(greeting(name)),
+        paragraph(intro),
+        codeBox(code),
+        paragraph(validity),
+        note('Keep this code private', advice),
+      ].join('\n'),
+      reason,
+    }),
   };
 }
 
@@ -37,40 +55,40 @@ export function passwordResetEmail(
   link: string,
   minutesValid: number,
 ): MailMessage {
+  const intro = `We received a request to reset the password of your ${APP_NAME} account.`;
+  const validity = `The link works once, for ${minutesValid} minutes. When you save a new password, all your other devices are signed out.`;
+  const advice =
+    'You can ignore this email. Your password stays the same. Do not forward this email: the link opens your account.';
+  const reason = `You received this because someone asked to reset the password for ${to}.`;
+
   return {
     to,
     subject: `Reset your ${APP_NAME} password`,
-    text: [
-      `Hi ${name},`,
-      '',
-      'Open this link to choose a new password:',
-      link,
-      '',
-      `The link works once, for ${minutesValid} minutes. If you did not ask for this, ignore this email; your password stays the same.`,
-    ].join('\n'),
-    html: layout(`
-      <p>Hi ${escapeHtml(name)},</p>
-      <p>Click the button to choose a new password.</p>
-      <p style="margin:22px 0">
-        <a href="${escapeHtml(link)}" style="background:#f5b400;color:#101312;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600;display:inline-block">Choose a new password</a>
-      </p>
-      <p style="color:#5b6475">The link works once, for ${minutesValid} minutes. If you did not ask for this, ignore this email; your password stays the same.</p>
-    `),
+    text: plainText([
+      greeting(name),
+      intro,
+      `Choose a new password here:\n${link}`,
+      validity,
+      `Did not ask for this? ${advice}`,
+      reason,
+    ]),
+    html: emailLayout({
+      preview: `Choose a new password. The link works for ${minutesValid} minutes.`,
+      heading: 'Reset your password',
+      body: [
+        paragraph(greeting(name)),
+        paragraph(intro),
+        button('Choose a new password', link),
+        paragraph(validity),
+        note('Did not ask for this?', advice),
+      ].join('\n'),
+      reason,
+    }),
   };
 }
 
-function layout(body: string): string {
-  return `<div style="font-family:system-ui,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#1d2433;max-width:480px">
-    <p style="font-weight:700;font-size:17px">${APP_NAME}</p>
-    ${body}
-  </div>`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+function plainText(parts: string[]): string {
+  return [...parts, `${APP_NAME}\nRun your solar business from one place`].join(
+    '\n\n',
+  );
 }

@@ -1,3 +1,14 @@
+/** True for the fake inbox (Mailpit): on this computer or in Docker Compose. */
+export function isLocalMailHost(host: string): boolean {
+  return ['127.0.0.1', 'localhost', '::1', 'mailpit'].includes(host);
+}
+
+function text(value: unknown, fallback: string): string {
+  return typeof value === 'string' && value.trim() !== ''
+    ? value.trim()
+    : fallback;
+}
+
 // Runs once at startup. If a required setting is missing, stop the app
 // immediately with a clear message, instead of failing later.
 export function validateEnv(config: Record<string, unknown>) {
@@ -25,14 +36,50 @@ export function validateEnv(config: Record<string, unknown>) {
   // Links in emails (password reset) point to the web app.
   const webAppUrl = config.WEB_APP_URL ?? 'http://localhost:5173';
   if (typeof webAppUrl !== 'string' || !URL.canParse(webAppUrl)) {
-    throw new Error('WEB_APP_URL must be a full URL, e.g. http://localhost:5173');
+    throw new Error(
+      'WEB_APP_URL must be a full URL, e.g. http://localhost:5173',
+    );
+  }
+
+  const inProduction = config.NODE_ENV === 'production';
+  if (inProduction && new URL(webAppUrl).protocol !== 'https:') {
+    throw new Error(
+      'WEB_APP_URL must start with https:// in production: reset links are secret',
+    );
+  }
+
+  const smtpHost = text(config.SMTP_HOST, '127.0.0.1');
+  if (inProduction && !config.SMTP_HOST) {
+    throw new Error(
+      'SMTP_HOST is missing. Production needs a real mail server',
+    );
+  }
+  // A real mail server needs a login, and a sender address it knows.
+  if (!isLocalMailHost(smtpHost)) {
+    for (const name of ['SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM_ADDRESS']) {
+      if (text(config[name], '') === '') {
+        throw new Error(`${name} is missing. ${smtpHost} needs it`);
+      }
+    }
+  }
+
+  // Who the emails come from.
+  const fromAddress = text(
+    config.MAIL_FROM_ADDRESS,
+    'no-reply@solarpilot.local',
+  );
+  if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(fromAddress)) {
+    throw new Error(
+      'MAIL_FROM_ADDRESS must be one email address, e.g. no-reply@solarpilot.com',
+    );
   }
 
   return {
     ...config,
-    SMTP_HOST: config.SMTP_HOST ?? '127.0.0.1',
+    SMTP_HOST: smtpHost,
     SMTP_PORT: smtpPort,
-    MAIL_FROM: config.MAIL_FROM ?? 'Solar Pilot <no-reply@solarpilot.local>',
+    MAIL_FROM_NAME: text(config.MAIL_FROM_NAME, 'Solar Pilot'),
+    MAIL_FROM_ADDRESS: fromAddress,
     WEB_APP_URL: webAppUrl.replace(/\/+$/, ''),
   };
 }

@@ -1,9 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, type Transporter } from 'nodemailer';
+import { join } from 'node:path';
+import { isLocalMailHost } from '../config/env.validation.js';
+import { HEADER_IMAGE_ID } from './email-layout.js';
 
 export interface MailMessage {
   to: string;
+  /** Shown on locked phones and written to logs: never put a secret here. */
   subject: string;
   text: string;
   html: string;
@@ -18,25 +22,49 @@ export interface MailMessage {
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private readonly transporter: Transporter;
-  private readonly from: string;
+  private readonly from: { name: string; address: string };
 
   constructor(config: ConfigService) {
+    const host = config.getOrThrow<string>('SMTP_HOST');
     const port = config.getOrThrow<number>('SMTP_PORT');
     const user = config.get<string>('SMTP_USER');
     this.transporter = createTransport({
-      host: config.getOrThrow<string>('SMTP_HOST'),
+      host,
       port,
       // Port 465 uses TLS from the start; other ports upgrade with STARTTLS.
       secure: port === 465,
+      // Outside this computer, refuse to send unless the line is encrypted.
+      requireTLS: !isLocalMailHost(host),
+      tls: { minVersion: 'TLSv1.2' },
+      connectionTimeout: 10_000,
+      socketTimeout: 20_000,
       auth: user
         ? { user, pass: config.getOrThrow<string>('SMTP_PASSWORD') }
         : undefined,
     });
-    this.from = config.getOrThrow<string>('MAIL_FROM');
+    this.from = {
+      name: config.getOrThrow<string>('MAIL_FROM_NAME'),
+      address: config.getOrThrow<string>('MAIL_FROM_ADDRESS'),
+    };
   }
 
   async send(message: MailMessage): Promise<void> {
-    await this.transporter.sendMail({ from: this.from, ...message });
+    await this.transporter.sendMail({
+      ...message,
+      from: this.from,
+      // Asks out-of-office programs not to reply.
+      headers: { 'Auto-Submitted': 'auto-generated' },
+      // The picture travels inside the email, so it shows without a public
+      // website and nothing is loaded from outside.
+      attachments: [
+        {
+          filename: 'solar-pilot.jpg',
+          path: join(import.meta.dirname, 'assets', 'email-header.jpg'),
+          cid: HEADER_IMAGE_ID,
+          contentDisposition: 'inline',
+        },
+      ],
+    });
   }
 
   /**

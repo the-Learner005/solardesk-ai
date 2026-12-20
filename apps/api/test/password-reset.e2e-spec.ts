@@ -57,7 +57,7 @@ describe('Forgot and reset password (e2e)', () => {
     const resetMails = mailsTo(email).filter((m) => m.subject.startsWith('Reset'));
     expect(resetMails).toHaveLength(1);
     expect(resetMails[0].text).toContain(
-      'http://localhost:5173/reset-password?token=',
+      'http://localhost:5173/reset-password#token=',
     );
 
     await http().post('/auth/forgot-password').send({ email }).expect(200);

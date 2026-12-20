@@ -172,5 +172,5 @@ npm run dev:web                      # from the root: web app on http://localhos
 Tests (from `apps/api`): `npm test` (unit), `npm run test:e2e` (end-to-end).
 
 Environment: root `.env` (Docker) and `apps/api/.env` (`DATABASE_URL`, `JWT_SECRET`, optional
-`SMTP_*`, `MAIL_FROM`, `WEB_APP_URL`; the email defaults match Mailpit).
+`SMTP_*`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `WEB_APP_URL`; the email defaults match Mailpit).
 Neither is committed; see `.env.example` and `apps/api/.env.example`.

@@ -222,7 +222,9 @@ export class AuthService {
     if (user) {
       const issued = await this.tokens.issue(user.id, 'RESET_PASSWORD');
       if (issued) {
-        const link = `${this.webAppUrl}/reset-password?token=${issued.secret}`;
+        // After the '#', so browsers never send the secret to any server:
+        // it cannot end up in access logs.
+        const link = `${this.webAppUrl}/reset-password#token=${issued.secret}`;
         this.mail.sendInBackground(
           passwordResetEmail(user.email, user.name, link, issued.minutesValid),
         );

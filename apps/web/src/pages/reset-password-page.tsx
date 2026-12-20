@@ -1,6 +1,6 @@
 import { ArrowRight, Loader2 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AuthLayout } from '@/components/auth-layout'
 import { FormError } from '@/components/form-error'
@@ -13,12 +13,17 @@ import { useAuth } from '@/lib/auth-context'
 export function ResetPasswordPage() {
   const { resetPassword } = useAuth()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const token = params.get('token') ?? ''
+  // The secret comes after the '#', which browsers never send to a server.
+  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  // Take the secret out of the address bar and the browser history.
+  useEffect(() => {
+    if (window.location.hash) window.history.replaceState(window.history.state, '', window.location.pathname)
+  }, [])
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
