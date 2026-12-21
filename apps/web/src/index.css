@@ -115,3 +115,18 @@
     cursor: pointer;
   }
 }
+
+/* Printing a quotation: only the quotation, on white paper. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: white;
+  }
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}

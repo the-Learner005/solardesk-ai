@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+import { appConfig } from '@/config/app-config'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -29,7 +31,7 @@ export function ResetPasswordPage() {
     setSubmitting(true)
     try {
       await resetPassword(token, password)
-      toast.success('Password changed. You are signed in, and other devices were signed out.')
+      toast.success(t('reset.done'))
       navigate('/', { replace: true })
     } catch (err) {
       setError((err as Error).message)
@@ -40,15 +42,15 @@ export function ResetPasswordPage() {
   if (!token) {
     return (
       <AuthLayout>
-        <h1 className="text-2xl font-semibold text-foreground">This link is not complete</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{t('reset.brokenTitle')}</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Open the link from the email again, or ask for a new one.
+          {t('reset.brokenText')}
         </p>
         <Link
           to="/forgot-password"
           className="mt-7 inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground"
         >
-          Get a new link
+          {t('reset.getNewLink')}
         </Link>
       </AuthLayout>
     )
@@ -57,16 +59,16 @@ export function ResetPasswordPage() {
   return (
     <AuthLayout>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-foreground">Choose a new password</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{t('reset.title')}</h1>
         <p className="text-sm text-muted-foreground">
-          After this, every other device signed in to your account is signed out.
+          {t('reset.text')}
         </p>
       </div>
 
       <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-4" noValidate>
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Label htmlFor="new-password">New password</Label>
+          <Label htmlFor="new-password">{t('reset.newPassword')}</Label>
           <PasswordInput
             id="new-password"
             autoComplete="new-password"
@@ -78,11 +80,11 @@ export function ResetPasswordPage() {
             required
           />
           <p id="new-password-hint" className="text-xs text-muted-foreground">
-            At least 8 characters.
+            {t('fields.passwordHint', { min: appConfig.auth.passwordMin })}
           </p>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="confirm-password">Repeat new password</Label>
+          <Label htmlFor="confirm-password">{t('reset.repeat')}</Label>
           <PasswordInput
             id="confirm-password"
             autoComplete="new-password"
@@ -94,16 +96,16 @@ export function ResetPasswordPage() {
         </div>
         <Button type="submit" size="lg" className="mt-1 h-11 font-semibold" disabled={submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : null}
-          Save new password
-          {submitting ? null : <ArrowRight />}
+          {t('reset.submit')}
+          {submitting ? null : <ArrowRight className="rtl:rotate-180" />}
         </Button>
       </form>
 
       <div className="my-7 h-px bg-border" />
       <p className="text-center text-sm text-muted-foreground">
-        Link expired?{' '}
+        {t('reset.expired')}{' '}
         <Link to="/forgot-password" className="font-medium text-link hover:underline">
-          Get a new one
+          {t('reset.getNew')}
         </Link>
       </p>
     </AuthLayout>

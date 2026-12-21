@@ -30,3 +30,6 @@ Desktop.ini
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Uploaded files (company logos, cover images) in development
+apps/api/storage/

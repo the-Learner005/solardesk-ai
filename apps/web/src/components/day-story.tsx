@@ -1,3 +1,5 @@
+import { formatMoney } from '@/lib/money'
+import { t } from '@/i18n'
 import { Check, Pause, Phone, Play } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { SolarScene, type SolarSceneHandle } from '@/components/solar-scene'
@@ -18,33 +20,33 @@ const STEPS: {
   {
     from: 5.4,
     seconds: 8,
-    title: 'A customer calls',
-    text: 'Save their name, number and address, and give them to someone on your team.',
+    title: t('story.call.title'),
+    text: t('story.call.text'),
     example: (
       <div className="flex items-center gap-3">
         <span className="flex size-10 items-center justify-center rounded-full bg-primary/25">
           <Phone className="size-4.5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">Kamran Malik</p>
-          <p className="text-sm text-muted-foreground">Wants 10 kW for his house</p>
+          <p className="font-semibold">{t('story.call.name')}</p>
+          <p className="text-sm text-muted-foreground">{t('story.call.wants')}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-sm">For Ali</span>
+        <span className="shrink-0 rounded-full bg-secondary px-3 py-1 text-sm">{t('story.call.assigned')}</span>
       </div>
     ),
   },
   {
     from: 9.5,
     seconds: 8,
-    title: 'The quotation goes out',
-    text: 'Pick items from your own price list. The totals are worked out for you.',
+    title: t('story.quote.title'),
+    text: t('story.quote.text'),
     example: (
       <dl className="flex flex-col gap-2 text-sm">
-        <Line label="Solar panels, 18 × 585 W" value="Rs 421,200" />
-        <Line label="Hybrid inverter, 10 kW" value="Rs 385,000" />
-        <Line label="Structure and wiring" value="Rs 236,000" />
+        <Line label={t('story.quote.panels')} value={formatMoney('421200')} />
+        <Line label={t('story.quote.inverter')} value={formatMoney('385000')} />
+        <Line label={t('story.quote.structure')} value={formatMoney('236000')} />
         <div className="border-t border-border pt-2 text-base font-semibold">
-          <Line label="Total" value="Rs 1,042,200" strong />
+          <Line label={t('story.quote.total')} value={formatMoney('1042200')} strong />
         </div>
       </dl>
     ),
@@ -52,11 +54,11 @@ const STEPS: {
   {
     from: 12.5,
     seconds: 8,
-    title: 'Your crew is on the roof',
-    text: 'The office sees what is done without calling the site.',
+    title: t('story.crew.title'),
+    text: t('story.crew.text'),
     example: (
       <ol className="grid grid-cols-4 gap-2 text-sm">
-        {['Structure', 'Panels', 'Inverter', 'Net meter'].map((step, i) => (
+        {Object.values(t_steps()).map((step, i) => (
           <li key={step} className="flex flex-col gap-2">
             <span className="h-2 overflow-hidden rounded-full bg-secondary">
               {i < 2 && <span className="story-fill block h-full rounded-full bg-primary" />}
@@ -70,18 +72,18 @@ const STEPS: {
   {
     from: 15.5,
     seconds: 8,
-    title: 'A payment comes in',
-    text: 'You always know who still owes you, and how much.',
+    title: t('story.payment.title'),
+    text: t('story.payment.text'),
     example: (
       <>
         <div className="flex items-end justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            Received
-            <span className="block font-heading text-2xl font-semibold text-success">Rs 600,000</span>
+            {t('story.payment.received')}
+            <span className="block font-heading text-2xl font-semibold text-success">{formatMoney('600000')}</span>
           </p>
-          <p className="text-right text-sm text-muted-foreground">
-            Still to come
-            <span className="block font-heading text-lg font-medium text-foreground">Rs 442,200</span>
+          <p className="text-end text-sm text-muted-foreground">
+            {t('story.payment.toCome')}
+            <span className="block font-heading text-lg font-medium text-foreground">{formatMoney('442200')}</span>
           </p>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
@@ -94,11 +96,11 @@ const STEPS: {
     from: 18,
     seconds: 12,
     ready: true,
-    title: 'Everyone sees only their part',
-    text: 'Each person gets their own login and role.',
+    title: t('story.team.title'),
+    text: t('story.team.text'),
     example: (
       <ul className="flex flex-col gap-2 text-sm">
-        {['Your own company space', 'A login and role for each person', 'Other companies never see your data'].map((item) => (
+        {[t('story.team.space'), t('story.team.logins'), t('story.team.private')].map((item) => (
           <li key={item} className="flex items-center gap-2.5">
             <Check className="size-4 shrink-0 text-success" />
             {item}
@@ -180,7 +182,7 @@ export function DayStory({ children }: { children?: ReactNode }) {
       <div className="relative flex h-full flex-col p-5 pb-9 text-white lg:p-[clamp(1.5rem,5svh,3rem)]">
         {children}
         <p className="mt-[5svh] hidden max-w-[16ch] font-heading text-[clamp(2.1rem,6.4svh,3.7rem)] leading-[1.05] font-medium tracking-tight text-balance lg:block">
-          Run your solar business from one place
+          {t('app.tagline')}
         </p>
 
         <div className="mt-auto grid lg:mt-[4svh] lg:max-w-md">
@@ -194,7 +196,7 @@ export function DayStory({ children }: { children?: ReactNode }) {
               <div className="flex items-center justify-between gap-3 text-sm">
                 <span data-clock className="font-heading font-semibold text-primary tabular-nums lg:text-link" />
                 <span className={cn('hidden lg:inline', item.ready ? 'font-medium text-success' : 'text-muted-foreground')}>
-                  {item.ready ? 'Ready to use' : 'Coming soon'}
+                  {item.ready ? t('common.readyToUse') : t('common.comingSoon')}
                 </span>
               </div>
               <h2 className="mt-1 text-xl font-medium tracking-tight lg:mt-2 lg:text-2xl">{item.title}</h2>
@@ -204,7 +206,7 @@ export function DayStory({ children }: { children?: ReactNode }) {
           ))}
         </div>
 
-        <div className="mt-2 -mb-2 flex w-fit items-center gap-1 lg:mt-4 lg:rounded-full lg:bg-night/55 lg:pr-1 lg:pl-3">
+        <div className="mt-2 -mb-2 flex w-fit items-center gap-1 lg:mt-4 lg:rounded-full lg:bg-night/55 lg:pe-1 lg:ps-3">
           {STEPS.map((item, i) => (
             <button
               key={item.title}
@@ -222,8 +224,8 @@ export function DayStory({ children }: { children?: ReactNode }) {
           <button
             type="button"
             onClick={() => setPlaying((on) => !on)}
-            aria-label={playing ? 'Pause the day' : 'Play the day'}
-            className="ml-1 flex size-8 items-center justify-center rounded-full text-white outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
+            aria-label={playing ? t('story.pause') : t('story.play')}
+            className="ms-1 flex size-8 items-center justify-center rounded-full text-white outline-none hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white"
           >
             {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
           </button>
@@ -240,4 +242,14 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
       <dd className="shrink-0 tabular-nums">{value}</dd>
     </div>
   )
+}
+
+/** The installation steps, in the language file's order. */
+function t_steps() {
+  return {
+    structure: t('story.crew.steps.structure'),
+    panels: t('story.crew.steps.panels'),
+    inverter: t('story.crew.steps.inverter'),
+    netMeter: t('story.crew.steps.netMeter'),
+  }
 }

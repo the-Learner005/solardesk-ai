@@ -1,4 +1,5 @@
 import { Transform } from 'class-transformer';
+import { normalizePhone } from './phone.js';
 
 /** Trims surrounding spaces from a string input. */
 export const Trim = () =>
@@ -16,4 +17,16 @@ export const SingleLine = () =>
 export const NormalizeEmail = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
+  );
+
+/** Trims a string; an empty one becomes null ("not given"). */
+export const EmptyToNull = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() || null : value,
+  );
+
+/** One phone format (see phone.ts); an empty one becomes null. */
+export const NormalizePhone = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? normalizePhone(value) || null : value,
   );

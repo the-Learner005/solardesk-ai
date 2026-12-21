@@ -67,8 +67,104 @@ Indexes, each matching a known query:
 | `(organization_id, created_at DESC)` | Default customer list: newest first, within one organization |
 | `(organization_id, phone)` | Find a customer by phone within one organization (incoming WhatsApp) |
 
-No unique constraint on phone or email yet. Whether duplicates are allowed within one
-organization is an open question (section 5).
+Added in Phase 2: `notes` (text), `version` (int, for edit conflicts), `created_by_id`
+(optional; composite FK `(created_by_id, organization_id)` → organization_members), and UNIQUE
+`(id, organization_id)` so other tables can point to a client *of the same company*.
+
+No unique constraint on phone or email, by decision: two clients may share a phone (for example
+a husband and wife). The API warns (`SAME_PHONE`) and saves only when the user confirms. Phones
+are stored in one format (`+923001234567`) so the check and the search work.
+
+Organizations also gained `quotation_terms` (text printed on quotations) and
+`last_quotation_number` (int, the counter for quotation numbers).
+
+Migrations `add_quotation_design` and `add_quotation_valid_days` added the quotation settings:
+
+| Column | Type | Notes |
+|---|---|---|
+| phone2, website, branch_address | text | optional, printed on the PDF |
+| quotation_prefix | text, default `Q-` | CHECK length ≤ 10 |
+| quotation_digits | int, default 4 | CHECK 1–9 (QO- and 6 gives QO-002640) |
+| quotation_valid_days | int, default 7 | CHECK 1–365; a new quotation is valid this many days |
+| quotation_theme | text, default `solar-green` | one of the themes in `src/config/quotation-themes.ts` |
+| theme_primary, theme_secondary | text, nullable | own colours; CHECK `^#[0-9a-f]{6}$`; null = the theme's |
+| show_cover_page | boolean, default true | |
+| logo_key, cover_image_key, stamp_key | text, nullable | where the picture is in file storage (not a URL) |
+
+### projects (Phase 2)
+Migration: `add_projects_products_quotations`. One installation for one client.
+
+| Column | Type | Notes |
+|---|---|---|
+| id, organization_id | UUID | |
+| customer_id | UUID | required; composite FK `(customer_id, organization_id)` → customers |
+| name | text | required |
+| system_size_kw | decimal(8,2), nullable | CHECK `> 0` |
+| address | text | where it is installed; null = the client's address |
+| notes | text | optional |
+| status | enum `project_status` | `NEW`, `QUOTED`, `WON`, `LOST` |
+| version | int | |
+| created_by_id | UUID | required; composite FK → organization_members |
+| created_at, updated_at | timestamptz(3) | |
+
+### products (Phase 3)
+The company's price list.
+
+| Column | Type | Notes |
+|---|---|---|
+| id, organization_id | UUID | |
+| code | text | UNIQUE `(organization_id, code)`; CHECK uppercase |
+| name | text | required |
+| category | enum `product_category` | `PANEL`, `INVERTER`, `BATTERY`, `STRUCTURE`, `ACCESSORY`, `SERVICE`, `OTHER` |
+| unit | enum `product_unit` | `PIECE`, `SET`, `JOB`, `METER`, `FOOT`, `WATT`, `KILOWATT` |
+| unit_price | decimal(14,2) | CHECK `>= 0` |
+| description | text, nullable | longer text (warranty, model); copied into new quotation lines |
+| active | boolean | Hidden instead of deleted, because old quotations point to it |
+| version | int | |
+| created_at, updated_at | timestamptz(3) | |
+
+### quotations (Phase 3)
+
+| Column | Type | Notes |
+|---|---|---|
+| id, organization_id | UUID | |
+| number | int | UNIQUE `(organization_id, number)`; the counter |
+| reference | text | UNIQUE `(organization_id, reference)`; the printed number, e.g. QO-002640. Made from the company's prefix and digits when the quotation is created, so changing the format later does not rename old quotations. Old rows were filled as `Q-` + 4 digits |
+| project_id | UUID | required; composite FK → projects (the client comes through the project) |
+| customer_name, customer_phone, customer_email, customer_address | text | **Copy** of the client, refreshed while DRAFT, frozen once sent |
+| status | enum `quotation_status` | `DRAFT`, `SENT`, `ACCEPTED`, `REJECTED` |
+| issue_date, valid_until | date | CHECK `valid_until >= issue_date` |
+| subtotal, discount, tax_amount, total | decimal(18,2) | CHECKs: `0 <= discount <= subtotal`, `total = subtotal - discount + tax_amount` |
+| tax_percent | decimal(5,2) | CHECK 0–100 |
+| notes, terms | text | terms default from the company |
+| sent_at, decided_at | timestamptz(3) | |
+| version | int | |
+| created_by_id, updated_by_id | UUID | composite FKs → organization_members |
+
+| Index | Why |
+|---|---|
+| UNIQUE `(organization_id, number)` | No duplicate numbers; also the list, newest first |
+| `(organization_id, status, number DESC)` | List filtered by status |
+| `(organization_id, project_id)` | Quotations of one project |
+
+### quotation_items (Phase 3)
+Lines of a quotation; deleted with their quotation (`ON DELETE CASCADE`).
+
+| Column | Type | Notes |
+|---|---|---|
+| quotation_id | UUID | composite FK → quotations, `ON DELETE CASCADE` |
+| product_id | UUID, nullable | null for a line typed by hand |
+| position | int | order on the page; UNIQUE `(quotation_id, position)` |
+| code, description, unit, unit_price (decimal(14,2)) | | **Copy** of the product when added; later price changes do not touch it |
+| memo | text, nullable | short note under the line, e.g. "645 W × 16 = 10 kW" |
+| quantity | decimal(10,2) | CHECK `> 0` |
+| line_total | decimal(18,2) | CHECK `line_total = round(quantity * unit_price, 2)` |
+
+Rules:
+- Totals are calculated on the server (rounding half up); the database checks refuse wrong sums.
+- The next number comes from `UPDATE organizations SET last_quotation_number = last_quotation_number + 1
+  ... RETURNING` inside the same transaction, so two saves never share a number.
+- Sending moves the project NEW → QUOTED; accepting moves it to WON.
 
 ### users (Phase 1)
 Migration: `add_users_and_members`. A person who can log in. **Not** tenant-owned: one account
@@ -147,10 +243,7 @@ later phases is in [docs/database-design.pdf](docs/database-design.pdf) (v1; its
 predate the Phase 1 decision above).
 
 ### Later phases
-- Customers (Phase 2): assigned salesperson, status (new, quoted, won, lost) → index `(organization_id, status)`.
-- Products, quotations, quotation items (Phase 3): quotation items store snapshots of description,
-  quantity, unit price, tax and totals; totals calculated on the server; quotation numbers
-  generated without race conditions.
+- Customers: assigned salesperson (not built; all staff see all clients for now).
 - Follow-ups and activity timeline (Phase 4).
 - Invoices and manual payments (Phase 3b): partial payments, payment history, idempotency keys
   (PROJECT_RULES §7, §10). No payment gateway.
@@ -158,6 +251,7 @@ predate the Phase 1 decision above).
 
 ## 5. Open questions
 
-- Can two customers in the same organization share a phone number or email?
+- ~~Can two customers share a phone number?~~ Decided: yes, with a warning (section 3).
+- Should a company choose the starting quotation number (e.g. when moving from another system)?
 - What happens to an organization's data when the organization closes its account
   (`Restrict` today: an organization with customers cannot be deleted)?

@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
@@ -31,6 +32,8 @@ if (!new URL(databaseUrl).pathname.endsWith('_test')) {
 // Used by global-setup.ts (this process) and by the test workers.
 process.env.DATABASE_URL = databaseUrl;
 process.env.JWT_SECRET = 'e2e-only-secret-that-is-at-least-32-characters';
+// Uploaded test images go to a temporary folder, never to apps/api/storage.
+process.env.STORAGE_DIR = join(tmpdir(), 'solarpilot-e2e-storage');
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -42,6 +45,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: process.env.DATABASE_URL,
       JWT_SECRET: process.env.JWT_SECRET,
+      STORAGE_DIR: process.env.STORAGE_DIR,
     },
     // Files share one database, so run them one after another.
     fileParallelism: false,

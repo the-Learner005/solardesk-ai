@@ -1,3 +1,5 @@
+import { appConfig } from '@/config/app-config'
+import { t } from '@/i18n'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -32,9 +34,9 @@ export function SignupPage() {
     event.preventDefault()
     setError(null)
     const problem =
-      (form.organizationName.trim().length < 2 ? 'Enter your company name.' : null) ??
+      (form.organizationName.trim().length < 2 ? t('validation.companyName') : null) ??
       locationProblem(form.city, form.address) ??
-      (form.name.trim() ? null : 'Enter your name.') ??
+      (form.name.trim() ? null : t('validation.yourName')) ??
       emailProblem(form.email) ??
       newPasswordProblem(form.password, confirm)
     if (problem) return setError(problem)
@@ -52,9 +54,9 @@ export function SignupPage() {
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-foreground">Create your workspace</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{t('signup.title')}</h1>
         <p className="text-sm text-muted-foreground">
-          Set up your company. You will be its super admin.
+          {t('signup.text')}
         </p>
       </div>
 
@@ -62,11 +64,11 @@ export function SignupPage() {
         <FormError message={error} />
         <div className="grid grid-cols-[3fr_2fr] gap-3">
           <div className="flex min-w-0 flex-col gap-2">
-            <Label htmlFor="organizationName">Company name</Label>
+            <Label htmlFor="organizationName">{t('signup.companyName')}</Label>
             <Input
               id="organizationName"
               autoComplete="organization"
-              placeholder="Solar Scholar"
+              placeholder={t('signup.companyPlaceholder')}
               className="h-10"
               value={form.organizationName}
               onChange={set('organizationName')}
@@ -80,11 +82,11 @@ export function SignupPage() {
           onChange={(address) => setForm((f) => ({ ...f, address }))}
         />
         <div className="flex flex-col gap-2">
-          <Label htmlFor="name">Your name</Label>
+          <Label htmlFor="name">{t('signup.yourName')}</Label>
           <Input
             id="name"
             autoComplete="name"
-            placeholder="Anosh"
+            placeholder={t('signup.namePlaceholder')}
             className="h-10"
             value={form.name}
             onChange={set('name')}
@@ -92,12 +94,13 @@ export function SignupPage() {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('fields.email')}</Label>
           <Input
             id="email"
             type="email"
             autoComplete="email"
-            placeholder="anosh@company.com"
+            placeholder={t('fields.emailPlaceholder')}
+            dir="ltr"
             className="h-10"
             value={form.email}
             onChange={set('email')}
@@ -106,7 +109,7 @@ export function SignupPage() {
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-2">
           <div className="flex min-w-0 flex-col gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('fields.password')}</Label>
             <PasswordInput
               id="password"
               autoComplete="new-password"
@@ -117,7 +120,7 @@ export function SignupPage() {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-2">
-            <Label htmlFor="confirm">Confirm password</Label>
+            <Label htmlFor="confirm">{t('fields.confirmPassword')}</Label>
             <PasswordInput
               id="confirm"
               autoComplete="new-password"
@@ -128,21 +131,21 @@ export function SignupPage() {
             />
           </div>
           <p id="password-hint" className="col-span-2 text-xs text-muted-foreground">
-            At least 8 characters.
+            {t('fields.passwordHint', { min: appConfig.auth.passwordMin })}
           </p>
         </div>
         <Button type="submit" size="lg" className="mt-1 h-11 font-semibold" disabled={submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : null}
-          Create workspace
-          {submitting ? null : <ArrowRight />}
+          {t('signup.submit')}
+          {submitting ? null : <ArrowRight className="rtl:rotate-180" />}
         </Button>
       </form>
 
       <div className="my-5 h-px bg-border lg:my-7" />
       <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{' '}
+        {t('signup.haveAccount')}{' '}
         <Link to="/login" className="font-medium text-link hover:underline">
-          Sign in
+          {t('common.signIn')}
         </Link>
       </p>
     </>

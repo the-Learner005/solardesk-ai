@@ -1,4 +1,5 @@
 "use client"
+import { t } from "@/i18n"
 
 import * as React from "react"
 import { cn } from "cn"
@@ -77,7 +78,7 @@ function SheetContent({
             >
               <XIcon
               />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t('common.close')}</span>
             </Button>
           </SheetPrimitive.Close>
         )}

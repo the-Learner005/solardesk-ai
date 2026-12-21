@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { ArrowRight, Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
@@ -24,7 +25,7 @@ export function LoginPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
-    const problem = emailProblem(email) ?? (password ? null : 'Enter your password.')
+    const problem = emailProblem(email) ?? (password ? null : t('validation.passwordMissing'))
     if (problem) return setError(problem)
     setSubmitting(true)
     try {
@@ -48,19 +49,20 @@ export function LoginPage() {
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-foreground">Welcome back</h1>
-        <p className="text-sm text-muted-foreground">Sign in to your company workspace.</p>
+        <h1 className="text-2xl font-semibold text-foreground">{t('login.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('login.text')}</p>
       </div>
 
       <form onSubmit={onSubmit} className="mt-5 lg:mt-7 flex flex-col gap-4" noValidate>
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('fields.email')}</Label>
           <Input
             id="email"
             type="email"
             autoComplete="email"
-            placeholder="anosh@company.com"
+            placeholder={t('fields.emailPlaceholder')}
+            dir="ltr"
             className="h-10"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -69,12 +71,12 @@ export function LoginPage() {
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('fields.password')}</Label>
             <Link
               to="/forgot-password"
               className="-my-2 py-2 text-sm text-link hover:underline"
             >
-              Forgot password?
+              {t('login.forgot')}
             </Link>
           </div>
           <PasswordInput
@@ -93,21 +95,21 @@ export function LoginPage() {
             onCheckedChange={(checked) => setRemember(checked === true)}
           />
           <Label htmlFor="remember" className="font-normal text-muted-foreground">
-            Keep me signed in on this device
+            {t('login.remember')}
           </Label>
         </div>
         <Button type="submit" size="lg" className="mt-1 h-11 font-semibold" disabled={submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : null}
-          Sign in
-          {submitting ? null : <ArrowRight />}
+          {t('login.submit')}
+          {submitting ? null : <ArrowRight className="rtl:rotate-180" />}
         </Button>
       </form>
 
       <div className="my-5 h-px bg-border lg:my-7" />
       <p className="text-center text-sm text-muted-foreground">
-        New solar company?{' '}
+        {t('login.newCompany')}{' '}
         <Link to="/signup" className="font-medium text-link hover:underline">
-          Create your workspace
+          {t('login.createWorkspace')}
         </Link>
       </p>
     </>

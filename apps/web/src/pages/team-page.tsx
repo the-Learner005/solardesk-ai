@@ -1,3 +1,6 @@
+import { appConfig } from '@/config/app-config'
+import { PageHeader } from '@/components/page-parts'
+import { t } from '@/i18n'
 import { Loader2, Lock, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
@@ -33,7 +36,7 @@ import {
 } from '@/components/ui/table'
 import { api, ROLE_LABELS, type Member, type MemberRole } from '@/lib/api'
 import { useSession } from '@/lib/auth-context'
-import { initials } from '@/lib/format'
+import { formatDate, initials } from '@/lib/format'
 
 const ROLE_BADGE: Record<MemberRole, string> = {
   SUPER_ADMIN: 'border-transparent bg-primary/20 text-link',
@@ -67,26 +70,20 @@ export function TeamPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[1.45rem] font-semibold text-foreground">Team</h1>
-          <p className="text-sm text-muted-foreground">
-            People who can log in to {activeOrganization?.name}.
-          </p>
-        </div>
+      <PageHeader title={t('team.title')} text={t('team.text', { company: activeOrganization?.name ?? '' })}>
         {canAdd ? (
-          <Button onClick={() => setAdding(true)} className="h-9">
+          <Button onClick={() => setAdding(true)} className="h-12 md:h-9">
             <UserPlus />
-            Add member
+            {t('team.add')}
           </Button>
         ) : null}
-      </header>
+      </PageHeader>
 
       {!canView ? (
         <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-5">
           <Lock className="mt-0.5 size-4 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            Only super admins and admins can see the team list.
+            {t('team.onlyAdmins')}
           </p>
         </div>
       ) : (
@@ -114,10 +111,10 @@ export function TeamPage() {
                           {ROLE_LABELS[member.role]}
                         </Badge>
                         <span className={member.status === 'ACTIVE' ? 'text-foreground' : undefined}>
-                          {member.status === 'ACTIVE' ? 'Active' : 'Disabled'}
+                          {member.status === 'ACTIVE' ? t('team.active') : t('team.disabled')}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">Added {formatAdded(member.createdAt)}</span>
+                        <span className="tabular-nums">{t('team.addedOn', { date: formatDate(member.createdAt) })}</span>
                       </div>
                     </div>
                   </li>
@@ -129,10 +126,10 @@ export function TeamPage() {
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[46%] px-4 text-[0.7rem] tracking-wider text-muted-foreground uppercase">Name</TableHead>
-                  <TableHead className="w-[18%] text-[0.7rem] tracking-wider text-muted-foreground uppercase">Role</TableHead>
-                  <TableHead className="w-[16%] text-[0.7rem] tracking-wider text-muted-foreground uppercase">Status</TableHead>
-                  <TableHead className="w-[20%] px-4 text-right text-[0.7rem] tracking-wider text-muted-foreground uppercase">Added</TableHead>
+                  <TableHead className="w-[46%] px-4 text-start text-[0.7rem] tracking-wider text-muted-foreground uppercase">{t('team.name')}</TableHead>
+                  <TableHead className="w-[18%] text-start text-[0.7rem] tracking-wider text-muted-foreground uppercase">{t('team.role')}</TableHead>
+                  <TableHead className="w-[16%] text-start text-[0.7rem] tracking-wider text-muted-foreground uppercase">{t('team.status')}</TableHead>
+                  <TableHead className="w-[20%] px-4 text-end text-[0.7rem] tracking-wider text-muted-foreground uppercase">{t('team.added')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -161,10 +158,10 @@ export function TeamPage() {
                           </Badge>
                         </TableCell>
                         <TableCell className={member.status === 'ACTIVE' ? 'text-foreground' : 'text-muted-foreground'}>
-                          {member.status === 'ACTIVE' ? 'Active' : 'Disabled'}
+                          {member.status === 'ACTIVE' ? t('team.active') : t('team.disabled')}
                         </TableCell>
-                        <TableCell className="px-4 text-right text-muted-foreground tabular-nums">
-                          {formatAdded(member.createdAt)}
+                        <TableCell className="px-4 text-end text-muted-foreground tabular-nums">
+                          {formatDate(member.createdAt)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -184,12 +181,6 @@ export function TeamPage() {
       ) : null}
     </div>
   )
-}
-
-const ADDED_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-
-function formatAdded(createdAt: string) {
-  return ADDED_DATE.format(new Date(createdAt))
 }
 
 function MemberAvatar({ name }: { name: string }) {
@@ -234,8 +225,8 @@ function AddMemberDialog({
       )
       toast.success(
         result.linkedExistingAccount
-          ? `${result.member.user.name} already had a ${APP_NAME} account and can now open this company.`
-          : `Account created. Share the temporary password with ${result.member.user.name}.`,
+          ? t('team.linked', { name: result.member.user.name, app: APP_NAME })
+          : t('team.created', { name: result.member.user.name }),
       )
       setForm(empty)
       onOpenChange(false)
@@ -249,39 +240,38 @@ function AddMemberDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onInteractOutside={(event) => event.preventDefault()}>
         <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
           <DialogHeader>
-            <DialogTitle>Add member</DialogTitle>
+            <DialogTitle>{t('team.add')}</DialogTitle>
             <DialogDescription>
-              They log in with their email. If they already use {APP_NAME} with another company,
-              they keep their own password.
+              {t('team.dialogText', { app: APP_NAME })}
             </DialogDescription>
           </DialogHeader>
           <FormError message={error} />
           <div className="flex flex-col gap-2">
-            <Label htmlFor="member-name">Name</Label>
-            <Input id="member-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            <Label htmlFor="member-name">{t('fields.name')}</Label>
+            <Input id="member-name" className="h-12 md:h-9" maxLength={appConfig.limits.name} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="member-email">Email</Label>
-            <Input id="member-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+            <Label htmlFor="member-email">{t('fields.email')}</Label>
+            <Input id="member-email" type="email" dir="ltr" className="h-12 md:h-9" maxLength={appConfig.limits.email} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="member-role">Role</Label>
+            <Label htmlFor="member-role">{t('team.role')}</Label>
             <Select value={form.role} onValueChange={(role) => setForm({ ...form, role: role as typeof form.role })}>
               <SelectTrigger id="member-role" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ADMIN">Admin</SelectItem>
-                <SelectItem value="MEMBER">Member</SelectItem>
-                <SelectItem value="CLIENT">Client</SelectItem>
+                <SelectItem value="ADMIN">{ROLE_LABELS.ADMIN}</SelectItem>
+                <SelectItem value="MEMBER">{ROLE_LABELS.MEMBER}</SelectItem>
+                <SelectItem value="CLIENT">{ROLE_LABELS.CLIENT}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="member-password">Temporary password</Label>
+            <Label htmlFor="member-password">{t('team.temporaryPassword')}</Label>
             <Input
               id="member-password"
               type="text"
@@ -291,14 +281,16 @@ function AddMemberDialog({
               aria-describedby="member-password-hint"
             />
             <p id="member-password-hint" className="text-xs text-muted-foreground">
-              At least 8 characters. They will be asked to change it. Not needed if they already
-              have an account.
+              {t('team.temporaryHint', { min: appConfig.auth.passwordMin })}
             </p>
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={submitting}>
+            <Button type="button" variant="outline" className="h-12 md:h-9" onClick={() => onOpenChange(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" className="h-12 md:h-9" disabled={submitting}>
               {submitting ? <Loader2 className="animate-spin" /> : <UserPlus />}
-              Add member
+              {t('team.add')}
             </Button>
           </DialogFooter>
         </form>

@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+import { rich } from '@/i18n/rich'
 import { ArrowRight, Loader2, MailCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -28,13 +30,13 @@ export function ConfirmEmailPage() {
     event.preventDefault()
     setError(null)
     if (!password) {
-      setError('Enter your password.')
+      setError(t('validation.passwordMissing'))
       return
     }
     setSubmitting(true)
     try {
       await verifyEmailLink(token, password)
-      toast.success(`Email confirmed. Welcome to ${APP_NAME}!`)
+      toast.success(t('confirm.welcome', { app: APP_NAME }))
       navigate('/', { replace: true })
     } catch (err) {
       setError((err as Error).message)
@@ -45,16 +47,15 @@ export function ConfirmEmailPage() {
   if (!token) {
     return (
       <>
-        <h1 className="text-2xl font-semibold text-foreground">This link is not complete</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{t('confirm.brokenTitle')}</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Open the link from the email again. Or sign in: if your email still needs confirming, we
-          send you a new one.
+          {t('confirm.brokenText')}
         </p>
         <Link
           to="/login"
           className="mt-7 inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground"
         >
-          Sign in
+          {t('common.signIn')}
         </Link>
       </>
     )
@@ -66,16 +67,11 @@ export function ConfirmEmailPage() {
         <MailCheck className="size-5" />
       </span>
       <div className="mt-5 flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-foreground">Confirm your email</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{t('confirm.title')}</h1>
         <p className="text-sm text-muted-foreground">
-          Enter the password you chose
-          {email ? (
-            <>
-              {' '}
-              for <span className="font-medium break-all text-foreground">{email}</span>
-            </>
-          ) : null}
-          . You will be signed in right away.
+          {email
+            ? rich('confirm.textFor', { email: <span className="font-medium break-all text-foreground">{email}</span> })
+            : t('confirm.text')}
         </p>
       </div>
 
@@ -85,9 +81,9 @@ export function ConfirmEmailPage() {
         <input type="email" autoComplete="username" value={email} readOnly hidden />
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">{t('fields.password')}</Label>
             <Link to="/forgot-password" className="-my-2 py-2 text-sm text-link hover:underline">
-              Forgot password?
+              {t('login.forgot')}
             </Link>
           </div>
           <PasswordInput
@@ -102,16 +98,16 @@ export function ConfirmEmailPage() {
         </div>
         <Button type="submit" size="lg" className="mt-1 h-11 font-semibold" disabled={submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : null}
-          Confirm and sign in
-          {submitting ? null : <ArrowRight />}
+          {t('confirm.submit')}
+          {submitting ? null : <ArrowRight className="rtl:rotate-180" />}
         </Button>
       </form>
 
       <div className="my-5 h-px bg-border lg:my-7" />
       <p className="text-center text-sm text-muted-foreground">
-        Already confirmed?{' '}
+        {t('confirm.already')}{' '}
         <Link to="/login" className="font-medium text-link hover:underline">
-          Sign in
+          {t('common.signIn')}
         </Link>
       </p>
     </>

@@ -13,18 +13,44 @@ datasource db {
 
 /// A solar company using Solar Pilot (the tenant).
 model Organization {
-  id        String   @id @default(uuid(7)) @db.Uuid
-  name      String
-  phone     String?
-  email     String?
-  address   String?
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  name                String
+  phone               String?
+  email               String?
+  address             String?
   /// Asked at sign-up. Null for companies created before that.
-  city      String?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  city                String?
+  /// Standard terms, copied into each new quotation.
+  quotationTerms      String?  @map("quotation_terms")
+  /// The last quotation number given out. Raised with one atomic UPDATE, so
+  /// two people can never get the same number.
+  lastQuotationNumber Int      @default(0) @map("last_quotation_number")
+  /// Second phone, website and branch office, printed on the quotation.
+  phone2              String?
+  website             String?
+  branchAddress       String?  @map("branch_address")
+  /// Quotation numbers look like prefix + number with this many digits: QO-002640.
+  quotationPrefix     String   @default("Q-") @map("quotation_prefix")
+  quotationDigits     Int      @default(4) @map("quotation_digits")
+  /// A new quotation is valid for this many days.
+  quotationValidDays  Int      @default(7) @map("quotation_valid_days")
+  /// Quotation design: a ready-made theme, optionally with the company's own colours.
+  quotationTheme      String   @default("solar-green") @map("quotation_theme")
+  themePrimary        String?  @map("theme_primary")
+  themeSecondary      String?  @map("theme_secondary")
+  showCoverPage       Boolean  @default(true) @map("show_cover_page")
+  /// Where the uploaded images are kept (see src/storage). Null: none uploaded.
+  logoKey             String?  @map("logo_key")
+  coverImageKey       String?  @map("cover_image_key")
+  stampKey            String?  @map("stamp_key")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  customers Customer[]
-  members   OrganizationMember[]
+  customers  Customer[]
+  members    OrganizationMember[]
+  projects   Project[]
+  products   Product[]
+  quotations Quotation[]
 
   @@map("organizations")
 }
@@ -116,6 +142,11 @@ model OrganizationMember {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
 
+  createdCustomers  Customer[]
+  createdProjects   Project[]
+  createdQuotations Quotation[] @relation("QuotationCreatedBy")
+  updatedQuotations Quotation[] @relation("QuotationUpdatedBy")
+
   // A user is a member of an organization only once.
   @@unique([organizationId, userId])
   // Lets future tables point to (member, organization) so the member is always
@@ -126,23 +157,209 @@ model OrganizationMember {
   @@map("organization_members")
 }
 
-/// A person or business the organization sells to.
+/// A person or business the organization sells to. Called "client" on screen.
 model Customer {
   id             String   @id @default(uuid(7)) @db.Uuid
   organizationId String   @map("organization_id") @db.Uuid
   name           String
+  /// Stored in one format (+923001234567), see common/phone.ts.
   phone          String?
   email          String?
   address        String?
   city           String?
+  notes          String?
+  /// Goes up on every change, so one person cannot overwrite another's edit.
+  version        Int      @default(1)
+  /// Null for customers saved before this column existed.
+  createdById    String?  @map("created_by_id") @db.Uuid
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy    OrganizationMember? @relation(fields: [createdById, organizationId], references: [id, organizationId], onDelete: Restrict)
+  projects     Project[]
 
+  // Lets projects point to (customer, organization), so a project can never
+  // belong to another company's customer.
+  @@unique([id, organizationId])
   // Newest customers first, within one organization: the default list screen.
   @@index([organizationId, createdAt(sort: Desc)])
   // Find a customer by phone within one organization (e.g. incoming WhatsApp).
   @@index([organizationId, phone])
   @@map("customers")
+}
+
+enum ProjectStatus {
+  NEW
+  QUOTED
+  WON
+  INSTALLED
+  LOST
+
+  @@map("project_status")
+}
+
+/// One solar job for a customer, e.g. "House, 10 kW".
+model Project {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  customerId     String        @map("customer_id") @db.Uuid
+  name           String
+  systemSizeKw   Decimal?      @map("system_size_kw") @db.Decimal(8, 2)
+  /// Where the system is installed. Null: same as the customer's address.
+  address        String?
+  status         ProjectStatus @default(NEW)
+  notes          String?
+  version        Int           @default(1)
+  createdById    String        @map("created_by_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customer     Customer           @relation(fields: [customerId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  createdBy    OrganizationMember @relation(fields: [createdById, organizationId], references: [id, organizationId], onDelete: Restrict)
+  quotations   Quotation[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([organizationId, status, createdAt(sort: Desc)])
+  @@index([organizationId, customerId])
+  @@map("projects")
+}
+
+enum ProductCategory {
+  PANEL
+  INVERTER
+  BATTERY
+  STRUCTURE
+  ACCESSORY
+  SERVICE
+  OTHER
+
+  @@map("product_category")
+}
+
+enum ProductUnit {
+  PIECE
+  SET
+  JOB
+  METER
+  FOOT
+  WATT
+  KILOWATT
+
+  @@map("product_unit")
+}
+
+/// Something the organization sells, with its price today. Products are
+/// hidden (active = false), never deleted: old quotations point to them.
+model Product {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  /// The company's own short code, always upper case, e.g. "SP-1003".
+  code           String
+  name           String
+  /// Long text for quotations: model, warranty, certificates.
+  description    String?
+  category       ProductCategory
+  unit           ProductUnit
+  unitPrice      Decimal         @map("unit_price") @db.Decimal(14, 2)
+  active         Boolean         @default(true)
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  quotationItems QuotationItem[]
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, code])
+  @@map("products")
+}
+
+enum QuotationStatus {
+  DRAFT // can still be edited or deleted
+  SENT // frozen: the customer has it
+  ACCEPTED
+  REJECTED
+
+  @@map("quotation_status")
+}
+
+/// An offer for one project. All totals are calculated by the API.
+model Quotation {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  organizationId  String          @map("organization_id") @db.Uuid
+  projectId       String          @map("project_id") @db.Uuid
+  /// 1, 2, 3... within one organization.
+  number          Int
+  /// The number as printed, e.g. "QO-002640". Kept, so changing the
+  /// company's number format later never renames old quotations.
+  reference       String
+  status          QuotationStatus @default(DRAFT)
+  issueDate       DateTime        @map("issue_date") @db.Date
+  validUntil      DateTime        @map("valid_until") @db.Date
+  /// The customer as printed on this quotation: a copy, refreshed while it is
+  /// a draft and frozen once it is sent.
+  customerName    String          @map("customer_name")
+  customerPhone   String?         @map("customer_phone")
+  customerEmail   String?         @map("customer_email")
+  customerAddress String?         @map("customer_address")
+  notes           String?
+  terms           String?
+  subtotal        Decimal         @db.Decimal(18, 2)
+  discount        Decimal         @default(0) @db.Decimal(18, 2)
+  taxPercent      Decimal         @default(0) @map("tax_percent") @db.Decimal(5, 2)
+  taxAmount       Decimal         @default(0) @map("tax_amount") @db.Decimal(18, 2)
+  total           Decimal         @db.Decimal(18, 2)
+  sentAt          DateTime?       @map("sent_at") @db.Timestamptz(3)
+  /// When it was accepted or rejected.
+  decidedAt       DateTime?       @map("decided_at") @db.Timestamptz(3)
+  version         Int             @default(1)
+  createdById     String          @map("created_by_id") @db.Uuid
+  updatedById     String          @map("updated_by_id") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  project      Project            @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  createdBy    OrganizationMember @relation("QuotationCreatedBy", fields: [createdById, organizationId], references: [id, organizationId], onDelete: Restrict)
+  updatedBy    OrganizationMember @relation("QuotationUpdatedBy", fields: [updatedById, organizationId], references: [id, organizationId], onDelete: Restrict)
+  items        QuotationItem[]
+
+  @@unique([id, organizationId])
+  // Also serves the list, newest number first.
+  @@unique([organizationId, number])
+  @@unique([organizationId, reference])
+  @@index([organizationId, status, number(sort: Desc)])
+  @@index([organizationId, projectId])
+  @@map("quotations")
+}
+
+/// One line of a quotation. Code, description, unit and price are copies, so
+/// changing a product later never changes an old quotation.
+model QuotationItem {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @map("organization_id") @db.Uuid
+  quotationId    String      @map("quotation_id") @db.Uuid
+  /// Null for a line typed by hand.
+  productId      String?     @map("product_id") @db.Uuid
+  /// 1, 2, 3... set by the API.
+  position       Int
+  code           String?
+  description    String
+  /// A short note for this line only, e.g. "645 W x 16 = 10 kW".
+  memo           String?
+  unit           ProductUnit
+  quantity       Decimal     @db.Decimal(10, 2)
+  unitPrice      Decimal     @map("unit_price") @db.Decimal(14, 2)
+  lineTotal      Decimal     @map("line_total") @db.Decimal(18, 2)
+
+  // Lines have no meaning without their quotation (only drafts can be deleted).
+  quotation Quotation @relation(fields: [quotationId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  product   Product?  @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([quotationId, position])
+  @@index([productId])
+  @@map("quotation_items")
 }

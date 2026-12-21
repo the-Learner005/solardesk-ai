@@ -87,15 +87,22 @@ solardesk-ai/
 | `OrganizationsModule` | `GET /organizations/:orgId`, `GET`/`POST /organizations/:orgId/members`. |
 | `OrganizationAccessGuard` | On every `:orgId` route: the user must have an ACTIVE membership there and a role allowed by `@Roles()`. Puts the membership on the request. |
 | `HealthController` | `GET /health`, public. |
+| `CustomersModule` | `/organizations/:orgId/customers`: list (search, pages), get, add, edit. Same-phone warning. All staff (not CLIENT). |
+| `ProjectsModule` | `/organizations/:orgId/projects`: list (by status or client), get, add, edit with status. |
+| `ProductsModule` | `/organizations/:orgId/products`: list (hidden ones on request), get; add and edit for SUPER_ADMIN and ADMIN. |
+| `QuotationsModule` | `/organizations/:orgId/quotations`: list, get, add, edit (drafts), `PUT :id/status`, `POST :id/copy`, delete (drafts). Totals in `totals.ts`. |
+| `OrganizationsModule` (added) | `PUT /organizations/:orgId`: company details and quotation terms (SUPER_ADMIN). `PUT :orgId/quotation-design` (theme, colours, cover page, numbering, validity), `GET :orgId/quotation-themes`, and `GET`/`PUT`/`DELETE :orgId/images/:kind` for the logo, cover picture and stamp (viewing: any member; changing: SUPER_ADMIN). |
+| `StorageModule` | `@Global()`; `FileStorage` (put, get, delete by key), today `LocalDiskStorage` in `STORAGE_DIR`. Like a Laravel disk: S3 later is one new class. |
+| Quotation PDF (in `QuotationsModule`) | `GET quotations/:id/pdf`, `POST quotations/:id/email` (10 a minute), `GET quotation-design/preview`. `quotation-html.ts` builds the page, `PdfRendererService` turns it into A4 with Puppeteer (one Chrome kept open, JavaScript off, no outside requests), `quotation-email.ts` builds the email with the PDF attached. Words in `pdf/text/en.ts`. |
+
+Shared helpers in `src/common/`: `roles.ts` (STAFF, MANAGERS), `phone.ts` (phone numbers in one
+format), `pagination.ts` (search and pages), `edit-conflict.ts` (409 when a record changed).
+Business numbers live in `src/config/business.config.ts`.
 
 ### Planned (one module per business area)
 
 | Module | Phase | Responsibility |
 |---|---|---|
-| Customers | 2 | Clients CRUD, search, assignment |
-| Projects | 2 | Installations per client, status |
-| Products | 3 | Catalogue: categories, brands, products, prices |
-| Quotations | 3 | Quotes with item snapshots, server-side totals, PDF |
 | Invoices / Payments | 3b | Invoices from quotations, manual payment recording |
 | Follow-ups | 4 | Reminders and activity timeline |
 | WhatsApp | 5 | Incoming messages, sending quotations |
@@ -138,6 +145,27 @@ request alone (PROJECT_RULES §3, §4).
   animation and `lib/solar-field-shader.ts` draws each pixel. On the sign-in screens
   `DayStory` plays a working day by itself, with a pause button; the dashboard uses the real time. It lowers its resolution on slow devices, pauses off
   screen, and stands still when the user's device asks for reduced motion.
+- **Language files:** every word on screen comes from `src/i18n/en.ts` through `t('section.key')`
+  (keys are type-checked). A new language is one new file added to `LANGUAGES` in
+  `src/i18n/index.ts`; the language menu appears when there is more than one. The page direction
+  (left-to-right or right-to-left) follows the language. No translation package is used.
+- **Config file:** `src/config/app-config.ts` holds display decisions: features on or off,
+  phone tabs, picture sizes, password and code lengths, number limits. Quotation number format
+  and validity are now company settings in the database.
+- **Number fields:** `NumberField` lets through only digits and one decimal point (Urdu/Arabic
+  digits are converted), keeps the cursor where it was, and is always left-to-right.
+- **Money:** the server calculates and stores totals (Decimal). The web shows a live preview using
+  whole paisa (BigInt), so no rounding errors.
+- **Router:** a data router (`createBrowserRouter`), needed for `useBlocker`.
+- **Unsaved changes:** `LeaveGuard` in the app frame. A form calls
+  `useUnsavedChanges(dirty, save)`; leaving with changes shows a black bar at the top
+  (Discard / Save, Escape stays). After a save, the form calls `allowLeave()` before moving on.
+- **Breadcrumbs:** `PageHeader crumbs={...}` shows the trail on wide screens and a back link to
+  the parent page on phones. `FormActions` keeps Cancel/Discard and Save in the same places.
+- **PDF and printing:** the quotation PDF comes from the API (`lib/pdf.ts`): Download, Share on
+  phones that support sharing files, and Print (opens the PDF in a new tab).
+- **Pictures:** `lib/images.ts` makes pictures smaller before upload and shows protected pictures
+  through an authorised fetch.
 - **Product name:** `lib/brand.ts` (web) and `auth-emails.ts` (emails). The database, Docker
   project and repository still use the old technical name `solardesk`.
 
@@ -159,6 +187,14 @@ request alone (PROJECT_RULES §3, §4).
 | e2e tests on `<db>_test`, created and migrated automatically | Real database behaviour (constraints, transactions) without touching dev data. |
 | shadcn/ui instead of a full admin template | Components are copied into the project, so we own and restyle them; no demo pages to remove. |
 | UUIDv7 primary keys | Not guessable, and time-ordered so indexes stay efficient. |
+| Composite foreign keys `(id, organization_id)` | The database itself refuses a link to another company's client, project or product. |
+| Quotation items and client details copied onto the quotation | A sent quotation never changes when a product price or client address changes later. |
+| Quotation numbers from one atomic `UPDATE ... + 1` on the company row | Two quotations saved at the same moment never get the same number. |
+| `version` column and 409 `EDIT_CONFLICT` | Two people editing one record: the second does not silently overwrite the first. |
+| Own small translation helper instead of a package | Few needs (text, plurals, one styled part); no new dependency. |
+| Quotation PDF made on the server with Puppeteer | The same PDF on every phone and computer, and the server can attach it to emails. |
+| Quotation number stored as text (`reference`) when created | Changing the number format later does not rename quotations already sent. |
+| Pictures stored by key behind `FileStorage` | Server disk now, AWS S3 later without changing the rest of the code. |
 
 ## 8. Local development
 
