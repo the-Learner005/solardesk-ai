@@ -13,14 +13,18 @@ export const appConfig = {
     products: true,
     team: true,
     company: true,
+    /** The AI assistant (speak or type to make quotations). The page says "coming soon" until it is built. */
+    assistant: true,
     /** Not built yet: shown greyed out with a "Soon" label while true. */
     invoices: true,
     /** The live solar scene behind the dashboard greeting. */
     dashboardScene: true,
   },
 
-  /** The phone tab bar has room for this many pages, plus "Account". */
-  phoneTabs: ['dashboard', 'clients', 'quotations', 'projects'],
+  /** The phone tab bar, left to right. Five fit well; "Account" is in the top bar. */
+  phoneTabs: ['dashboard', 'clients', 'assistant', 'quotations', 'projects'],
+  /** This tab is drawn as the big round button in the middle of the phone tab bar. */
+  phoneMainTab: 'assistant',
 
   /** Company pictures are made smaller in the browser before upload (longest side, in pixels). */
   images: {

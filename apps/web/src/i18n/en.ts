@@ -58,6 +58,8 @@ export const en = {
     nav: {
       dashboard: 'Dashboard',
       home: 'Home',
+      assistant: 'Assistant',
+      assistantShort: 'Ask',
       clients: 'Clients',
       projects: 'Projects',
       quotations: 'Quotations',
@@ -67,6 +69,26 @@ export const en = {
       team: 'Team',
       company: 'Settings',
       comingSoonLabel: '{item} (coming soon)',
+    },
+
+    assistant: {
+      title: 'Assistant',
+      text: 'Make quotations by speaking or typing, in English or Urdu.',
+      comingSoon: 'Coming soon',
+      soonText: 'The assistant is being built. Soon you will tap the microphone and just say what you need.',
+      speak: 'Tap and speak',
+      examplesTitle: 'You will be able to say',
+      examples: {
+        english: 'Make a quotation for Mr Ahmed, 10 kW hybrid, Bahria Enclave, 0300 1234567',
+        romanUrdu: 'Mr Ahmed ke liye 10 kW hybrid ki quotation bana do',
+        urdu: 'احمد صاحب کے لیے دس کلو واٹ ہائبرڈ کی کوٹیشن بنا دیں',
+      },
+      stepsTitle: 'What it will do',
+      steps: {
+        client: 'Finds the client, or asks you for the missing details and adds them.',
+        products: 'Picks products and prices from your own product list.',
+        draft: 'Makes a draft quotation. You check it before anything is sent.',
+      },
     },
 
     roles: {

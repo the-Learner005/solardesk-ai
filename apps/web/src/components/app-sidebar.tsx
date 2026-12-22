@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, Languages, KeyRound, LogOut, UserRound } from 'lucide-react'
+import { Check, ChevronsUpDown, Languages, KeyRound, LogOut } from 'lucide-react'
 import { useLeaveThen } from '@/lib/unsaved-changes'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { Logo } from '@/components/logo'
@@ -132,15 +132,14 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         aria-label={t('common.accountMenu')}
         className={
           compact
-            ? 'flex min-h-12 flex-col items-center justify-center gap-1 text-[0.7rem] text-muted-foreground outline-none focus-visible:text-foreground'
+            ? 'flex size-12 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring'
             : 'flex w-full items-center gap-2.5 rounded-lg p-1.5 text-start outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring'
         }
       >
         {compact ? (
-          <>
-            <UserRound className="size-5" />
-            {t('common.account')}
-          </>
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            {initials(user.name)}
+          </span>
         ) : (
           <>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
@@ -153,7 +152,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           </>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? 'end' : 'start'} side="top" className="min-w-56">
+      <DropdownMenuContent align={compact ? 'end' : 'start'} side={compact ? 'bottom' : 'top'} className="min-w-56">
         <DropdownMenuLabel className="flex flex-col">
           <span>{user.name}</span>
           <span className="text-xs font-normal text-muted-foreground">{user.email}</span>

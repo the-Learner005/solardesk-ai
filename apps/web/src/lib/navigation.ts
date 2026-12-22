@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   Building2,
   FileText,
   FolderKanban,
@@ -29,6 +30,7 @@ const STAFF: MemberRole[] = ['SUPER_ADMIN', 'ADMIN', 'MEMBER']
 
 const ITEMS: NavItem[] = [
   { key: 'dashboard', label: 'nav.dashboard', shortLabel: 'nav.home', icon: LayoutDashboard, path: '/' },
+  { key: 'assistant', label: 'nav.assistant', shortLabel: 'nav.assistantShort', icon: AudioLines, path: '/assistant', roles: STAFF },
   { key: 'clients', label: 'nav.clients', icon: UserRound, path: '/clients', roles: STAFF },
   { key: 'projects', label: 'nav.projects', icon: FolderKanban, path: '/projects', roles: STAFF },
   { key: 'quotations', label: 'nav.quotations', shortLabel: 'nav.quotationsShort', icon: FileText, path: '/quotations', roles: STAFF },

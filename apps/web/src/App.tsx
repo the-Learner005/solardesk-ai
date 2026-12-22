@@ -10,6 +10,7 @@ import {
 } from 'react-router'
 import { AppLayout } from '@/components/app-layout'
 import { AuthLayout } from '@/components/auth-layout'
+import { AssistantPage } from '@/pages/assistant-page'
 import { useAuth } from '@/lib/auth-context'
 import { ChangePasswordPage } from '@/pages/change-password-page'
 import { ConfirmEmailPage } from '@/pages/confirm-email-page'
@@ -58,6 +59,7 @@ const router = createBrowserRouter(
           {appConfig.features.team ? <Route path="/team" element={<TeamPage />} /> : null}
           {appConfig.features.company ? <Route path="/company" element={<CompanyPage />} /> : null}
           <Route element={<OnlyForStaff />}>
+            {appConfig.features.assistant ? <Route path="/assistant" element={<AssistantPage />} /> : null}
             {appConfig.features.clients ? (
               <>
                 <Route path="/clients" element={<ClientsPage />} />
