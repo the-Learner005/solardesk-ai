@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import puppeteer, { type Browser } from 'puppeteer';
 import { businessConfig } from '../../config/business.config.js';
 
@@ -11,6 +12,11 @@ import { businessConfig } from '../../config/business.config.js';
 export class PdfRendererService implements OnModuleDestroy {
   private readonly logger = new Logger(PdfRendererService.name);
   private browser: Promise<Browser> | null = null;
+  private readonly noSandbox: boolean;
+
+  constructor(config: ConfigService) {
+    this.noSandbox = config.get<boolean>('PDF_CHROME_NO_SANDBOX') === true;
+  }
 
   async render(html: string): Promise<Buffer> {
     const browser = await this.getBrowser();
@@ -47,7 +53,13 @@ export class PdfRendererService implements OnModuleDestroy {
   private getBrowser(): Promise<Browser> {
     if (!this.browser) {
       this.logger.log('Starting Chrome for PDFs');
-      const starting = puppeteer.launch({ headless: true });
+      // Inside Docker, Chrome's own sandbox cannot start, so the server turns
+      // it off (PDF_CHROME_NO_SANDBOX). Safe enough here: the page is our own
+      // HTML, with scripts and network requests blocked (see render()).
+      const starting = puppeteer.launch({
+        headless: true,
+        args: this.noSandbox ? ['--no-sandbox'] : [],
+      });
       // If Chrome stops (crash), start a new one next time.
       starting
         .then((browser) =>

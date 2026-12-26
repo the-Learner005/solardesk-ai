@@ -1,0 +1,35 @@
+# Caddy: the front door of the site.
+# SITE_ADDRESS comes from deploy/.env, e.g. 13-201-5-9.sslip.io
+# For a real name, Caddy gets and renews the HTTPS certificate by itself.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# The API: /api/quotations -> http://api:3000/quotations
+	handle_path /api/* {
+		# Picture uploads are at most 2 MB; leave some room.
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy api:3000
+	}
+
+	# The React app. Unknown paths (/clients/123) get index.html, and React
+	# shows the right page.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Built files have a fingerprint in their name, so browsers may keep them a year.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
