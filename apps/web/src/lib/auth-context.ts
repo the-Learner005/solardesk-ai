@@ -11,6 +11,8 @@ export interface AuthContextValue {
   /** The company the user is working in now (the first one by default). */
   activeOrganization: OrganizationSummary | undefined
   selectOrganization: (organizationId: string) => void
+  /** Loads the user and company names again, e.g. after a rename. */
+  refreshSession: () => Promise<void>
   login: (email: string, password: string, remember: boolean) => Promise<void>
   /** Creates the account (still locked) and emails a link and a 6-digit code. */
   signup: (input: {

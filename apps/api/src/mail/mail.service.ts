@@ -11,6 +11,14 @@ export interface MailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Files sent with the email, e.g. a quotation PDF. */
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
+  /** Where answers go, e.g. the company's own email. */
+  replyTo?: string;
+  /** Sender name shown in the inbox; the address stays ours. */
+  fromName?: string;
+  /** false: the email does not use the Solar Pilot layout and its picture. */
+  usesLayout?: boolean;
 }
 
 /**
@@ -49,20 +57,26 @@ export class MailService {
   }
 
   async send(message: MailMessage): Promise<void> {
+    const { attachments = [], fromName, usesLayout = true, ...rest } = message;
     await this.transporter.sendMail({
-      ...message,
-      from: this.from,
-      // Asks out-of-office programs not to reply.
-      headers: { 'Auto-Submitted': 'auto-generated' },
-      // The picture travels inside the email, so it shows without a public
-      // website and nothing is loaded from outside.
+      ...rest,
+      from: { ...this.from, name: fromName ?? this.from.name },
+      // Asks out-of-office programs not to reply to automatic emails.
+      headers: usesLayout ? { 'Auto-Submitted': 'auto-generated' } : {},
       attachments: [
-        {
-          filename: 'solar-pilot.jpg',
-          path: join(import.meta.dirname, 'assets', 'email-header.jpg'),
-          cid: HEADER_IMAGE_ID,
-          contentDisposition: 'inline',
-        },
+        ...attachments,
+        // The picture travels inside the email, so it shows without a public
+        // website and nothing is loaded from outside.
+        ...(usesLayout
+          ? [
+              {
+                filename: 'solar-pilot.jpg',
+                path: join(import.meta.dirname, 'assets', 'email-header.jpg'),
+                cid: HEADER_IMAGE_ID,
+                contentDisposition: 'inline' as const,
+              },
+            ]
+          : []),
       ],
     });
   }

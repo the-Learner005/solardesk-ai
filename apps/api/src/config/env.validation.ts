@@ -76,6 +76,8 @@ export function validateEnv(config: Record<string, unknown>) {
 
   return {
     ...config,
+    // Uploaded files (logos, cover images). Relative paths start at apps/api.
+    STORAGE_DIR: text(config.STORAGE_DIR, 'storage'),
     SMTP_HOST: smtpHost,
     SMTP_PORT: smtpPort,
     MAIL_FROM_NAME: text(config.MAIL_FROM_NAME, 'Solar Pilot'),

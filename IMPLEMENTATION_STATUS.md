@@ -3,7 +3,7 @@
 What is done, what is next, and known limitations.
 The full plan is in [docs/roadmap.html](docs/roadmap.html).
 
-Last updated: 2026-12-14
+Last updated: 2026-12-21
 
 ## Completed
 
@@ -46,12 +46,58 @@ Frontend (`apps/web`):
 Still open in Phase 1:
 - [ ] GitHub Actions running lint and tests
 
+### Phases 2 and 3: Clients, projects, products and quotations (branch `feature/clients`)
+Backend (`apps/api`, migration `add_projects_products_quotations`):
+- [x] Clients: list with search (name, city, phone) and pages, add, edit, notes. A phone number
+      already used by another client gives a warning (`SAME_PHONE`); the user can save anyway
+- [x] Projects per client: system size (kW), installation address, status NEW / QUOTED / WON / LOST
+- [x] Products: code (unique per company), name, category, unit, price; hidden instead of deleted.
+      Only SUPER_ADMIN and ADMIN can add or change products and prices
+- [x] Quotations: numbered Q-0001, Q-0002 … per company; items copied from products (snapshot);
+      discount and tax; totals calculated on the server; database checks on every amount
+- [x] Quotation flow: DRAFT → SENT → ACCEPTED / REJECTED (with undo). Only drafts can be
+      edited or deleted; "Make a copy" starts a new draft. Sending and accepting move the
+      project to QUOTED and WON
+- [x] Two people editing the same record: the second save gets "changed by someone else"
+      (`version` column, 409 `EDIT_CONFLICT`)
+- [x] Company details and quotation terms (SUPER_ADMIN), printed on every quotation
+- [x] Business settings in `src/config/business.config.ts` (page size, country code, number limits)
+- [x] End-to-end tests for all of the above (`test/sales.e2e-spec.ts`), unit tests for totals and phones
+
+Frontend (`apps/web`):
+- [x] Clients, client, projects, project, products, quotations, quotation (view, print / PDF),
+      new quotation in 3 steps, edit quotation, company settings. Cards on phones, tables on desktop
+- [x] All text in language files (`src/i18n/en.ts`); a new language is one new file.
+      Right-to-left languages are supported
+- [x] Display decisions in `src/config/app-config.ts`: which features show, phone tabs,
+      quotation number format and validity, number limits
+- [x] Number fields accept only numbers (also Urdu/Arabic digits), keep the cursor in place,
+      and allow deleting from either side
+
+Quotation design, PDF and email (migrations `add_quotation_design`, `add_quotation_valid_days`):
+- [x] Settings page (SUPER_ADMIN): company details (second phone, website, branch office),
+      logo, cover picture, stamp/signature, theme (6 themes) with own colours, cover page on/off,
+      quotation numbering (prefix, digits, next number, which can only go up) and validity in days
+- [x] Pictures are kept on the server disk (`apps/api/storage`, setting `STORAGE_DIR`) behind a
+      small `FileStorage` class, so moving to AWS S3 later is one new class. PNG, JPEG or WebP,
+      checked by their first bytes, at most 2 MB; the browser makes them smaller before upload
+- [x] Quotation PDF made on the server with Puppeteer (headless Chrome): cover page, logo and
+      company details on every page, item table with description and memo, totals, signatures
+      with the stamp, terms, a "Draft" mark on drafts. Download, Share (phones) and Print
+- [x] "Email to client": the PDF is attached, sent from the company name, replies go to the
+      company email. A draft is marked sent first
+- [x] Products have a description; quotation lines have a memo
+- [x] Unsaved changes: leaving a page with unsaved changes shows a small black bar at the top
+      (Discard / Save); closing the tab shows the browser's own question
+- [x] Breadcrumbs on every page (a back link on phones); every form has Cancel or Discard and Save
+- [x] Tests: `test/quotation-design.e2e-spec.ts` (design, numbering, pictures, PDF, email, roles
+      and tenancy) and `quotation-html.spec.ts`
+
 ## Pending
 
 | Phase | Scope |
 |---|---|
-| 2 | Clients and projects |
-| 3 | Products and quotations (main milestone) |
+| 3 (rest) | Default discount / staff discount limit and offers (waiting for a decision) |
 | 3b | Invoices and manual payments |
 | 4 | Follow-ups and reminders |
 | 5 | WhatsApp |
@@ -75,8 +121,16 @@ Still open in Phase 1:
   password" (the reset link proves the email); the stranger's company stays attached to it.
 - **Members cannot be disabled or have their role changed yet** (no endpoints). The data
   model supports it (`status`, `role`).
-- Permissions for ADMIN, MEMBER and CLIENT beyond logging in will be defined with clients and
-  projects (Phase 2).
+- **CLIENT logins see only the dashboard.** A client portal (their own quotations) comes later.
+- **API error messages are in English.** The web app translates known error codes and general
+  errors; the remaining server messages are not translated yet.
+- **No audit log yet.** Quotations record who created and last changed them, nothing more.
+- **Quotation emails have no retry.** If the mail server is down, the user sees an error and
+  can send again (the quotation is already marked sent).
+- **The PDF has no page numbers.**
+- **Uploaded pictures live on the API server's disk.** They must be backed up with the
+  database, and with more than one API server they must move to S3.
+- **Production needs Chrome's system libraries** in the API Docker image for the PDF.
 - **The rate limit is per IP address.** A bot using many IP addresses can get around it. Plan:
   add a CAPTCHA to sign-up if this happens.
 - **Behind Nginx, set Express `trust proxy`** when deploying. Otherwise every visitor seems to

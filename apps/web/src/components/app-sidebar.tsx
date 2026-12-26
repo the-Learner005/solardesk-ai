@@ -1,17 +1,5 @@
-import {
-  Check,
-  ChevronsUpDown,
-  FileText,
-  FolderKanban,
-  KeyRound,
-  LayoutDashboard,
-  LogOut,
-  Package,
-  Receipt,
-  UserRound,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check, ChevronsUpDown, Languages, KeyRound, LogOut } from 'lucide-react'
+import { useLeaveThen } from '@/lib/unsaved-changes'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { Logo } from '@/components/logo'
 import { Badge } from '@/components/ui/badge'
@@ -34,29 +22,17 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { languages, setLanguage, t } from '@/i18n'
 import { ROLE_LABELS } from '@/lib/api'
 import { useSession } from '@/lib/auth-context'
 import { initials } from '@/lib/format'
-
-interface NavItem {
-  label: string
-  icon: LucideIcon
-  to?: string // no link yet = coming in a later phase
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', icon: LayoutDashboard, to: '/' },
-  { label: 'Clients', icon: UserRound },
-  { label: 'Projects', icon: FolderKanban },
-  { label: 'Quotations', icon: FileText },
-  { label: 'Invoices', icon: Receipt },
-  { label: 'Products', icon: Package },
-  { label: 'Team', icon: Users, to: '/team' },
-]
+import { isActive, navigation } from '@/lib/navigation'
 
 export function AppSidebar() {
   const { setOpenMobile } = useSidebar()
   const { pathname } = useLocation()
+  const { activeOrganization } = useSession()
+  const items = activeOrganization ? navigation(activeOrganization.role) : []
   return (
     <Sidebar>
       <SidebarHeader className="gap-5 px-3 pt-5">
@@ -66,21 +42,21 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu className="gap-0.5">
-            {NAV_ITEMS.map((item) => (
-              <SidebarMenuItem key={item.label}>
-                {item.to ? (
-                  <SidebarMenuButton asChild isActive={pathname === item.to} className="h-9">
-                    <NavLink to={item.to} end onClick={() => setOpenMobile(false)}>
+            {items.map((item) => (
+              <SidebarMenuItem key={item.key}>
+                {item.path ? (
+                  <SidebarMenuButton asChild isActive={isActive(item, pathname)} className="h-12 md:h-9">
+                    <NavLink to={item.path} onClick={() => setOpenMobile(false)}>
                       <item.icon />
-                      <span>{item.label}</span>
+                      <span>{t(item.label)}</span>
                     </NavLink>
                   </SidebarMenuButton>
                 ) : (
-                  <SidebarMenuButton disabled className="h-9" aria-label={`${item.label} (coming soon)`}>
+                  <SidebarMenuButton disabled className="h-12 md:h-9" aria-label={t('nav.comingSoonLabel', { item: t(item.label) })}>
                     <item.icon />
-                    <span>{item.label}</span>
-                    <Badge variant="outline" className="ml-auto h-4.5 px-1.5 text-[0.65rem] border-sidebar-foreground/30 font-normal text-sidebar-foreground">
-                      Soon
+                    <span>{t(item.label)}</span>
+                    <Badge variant="outline" className="ms-auto h-4.5 px-1.5 text-[0.65rem] border-sidebar-foreground/30 font-normal text-sidebar-foreground">
+                      {t('common.soon')}
                     </Badge>
                   </SidebarMenuButton>
                 )}
@@ -99,10 +75,11 @@ export function AppSidebar() {
 /** The company being worked in. A menu only for people who belong to several. */
 function OrganizationSwitcher() {
   const { organizations, activeOrganization, selectOrganization } = useSession()
+  const leaveThen = useLeaveThen()
   if (!activeOrganization) return null
 
   const box =
-    'flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-2.5 py-2 text-left'
+    'flex min-h-12 w-full items-center gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/60 px-2.5 py-2 text-start'
   const current = (
     <>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
@@ -123,9 +100,14 @@ function OrganizationSwitcher() {
         <ChevronsUpDown className="size-4 text-sidebar-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-60">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Your companies</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs text-muted-foreground">{t('common.yourCompanies')}</DropdownMenuLabel>
         {organizations.map((org) => (
-          <DropdownMenuItem key={org.id} onSelect={() => selectOrganization(org.id)} className="gap-2.5">
+          <DropdownMenuItem
+            key={org.id}
+            // Leave the page first (it may ask about unsaved changes), then switch.
+            onSelect={() => leaveThen('/', () => selectOrganization(org.id))}
+            className="gap-2.5"
+          >
             <span className="flex size-6 items-center justify-center rounded bg-secondary text-[0.65rem] font-semibold">
               {initials(org.name)}
             </span>
@@ -147,18 +129,17 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Account menu"
+        aria-label={t('common.accountMenu')}
         className={
           compact
-            ? 'flex min-h-12 flex-col items-center justify-center gap-1 text-[0.7rem] text-muted-foreground outline-none focus-visible:text-foreground'
-            : 'flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring'
+            ? 'flex size-12 items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            : 'flex w-full items-center gap-2.5 rounded-lg p-1.5 text-start outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring'
         }
       >
         {compact ? (
-          <>
-            <UserRound className="size-5" />
-            Account
-          </>
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            {initials(user.name)}
+          </span>
         ) : (
           <>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
@@ -171,7 +152,7 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
           </>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? 'end' : 'start'} side="top" className="min-w-56">
+      <DropdownMenuContent align={compact ? 'end' : 'start'} side={compact ? 'bottom' : 'top'} className="min-w-56">
         <DropdownMenuLabel className="flex flex-col">
           <span>{user.name}</span>
           <span className="text-xs font-normal text-muted-foreground">{user.email}</span>
@@ -179,11 +160,19 @@ export function UserMenu({ compact = false }: { compact?: boolean }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => navigate('/change-password')}>
           <KeyRound />
-          Change password
+          {t('common.changePassword')}
         </DropdownMenuItem>
+        {languages().length > 1
+          ? languages().map((language) => (
+              <DropdownMenuItem key={language.code} onSelect={() => setLanguage(language.code)}>
+                <Languages />
+                {language.name}
+              </DropdownMenuItem>
+            ))
+          : null}
         <DropdownMenuItem onSelect={logout} variant="destructive">
           <LogOut />
-          Log out
+          {t('common.logOut')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

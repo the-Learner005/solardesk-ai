@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+import { rich } from '@/i18n/rich'
 import { ArrowLeft, Loader2, MailCheck, Send } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -41,14 +43,15 @@ export function ForgotPasswordPage() {
           <MailCheck className="size-5" />
         </span>
         <div className="mt-5 flex flex-col gap-1.5">
-          <h1 className="text-2xl font-semibold text-foreground">Check your email</h1>
+          <h1 className="text-2xl font-semibold text-foreground">{t('forgot.sentTitle')}</h1>
           <p className="text-sm text-muted-foreground">
-            If <span className="font-medium break-all text-foreground">{sentTo}</span> has a{' '}
-            {APP_NAME} account, we&apos;ve sent a link to choose a new password. It works once, for
-            30 minutes.
+            {rich('forgot.sentText', {
+              app: APP_NAME,
+              email: <span className="font-medium break-all text-foreground">{sentTo}</span>,
+            })}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Nothing arrived? Check your spam folder, or try again in a minute.
+            {t('forgot.nothing')}
           </p>
         </div>
         <Button
@@ -57,7 +60,7 @@ export function ForgotPasswordPage() {
           className="mt-7 h-11 w-full"
           onClick={() => setSentTo(null)}
         >
-          Use a different email
+          {t('forgot.otherEmail')}
         </Button>
         <BackToSignIn />
       </>
@@ -67,22 +70,23 @@ export function ForgotPasswordPage() {
   return (
     <>
       <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-semibold text-foreground">Forgot your password?</h1>
+        <h1 className="text-2xl font-semibold text-foreground">{t('forgot.title')}</h1>
         <p className="text-sm text-muted-foreground">
-          Enter your email and we&apos;ll send you a link to choose a new one.
+          {t('forgot.text')}
         </p>
       </div>
 
       <form onSubmit={onSubmit} className="mt-5 lg:mt-7 flex flex-col gap-4" noValidate>
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t('fields.email')}</Label>
           <Input
             id="email"
             type="email"
             autoComplete="email"
             autoFocus
-            placeholder="anosh@company.com"
+            placeholder={t('fields.emailPlaceholder')}
+            dir="ltr"
             className="h-11"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -91,7 +95,7 @@ export function ForgotPasswordPage() {
         </div>
         <Button type="submit" size="lg" className="mt-1 h-11 font-semibold" disabled={submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : <Send />}
-          Send reset link
+          {t('forgot.submit')}
         </Button>
       </form>
 
@@ -109,8 +113,8 @@ function BackToSignIn() {
           to="/login"
           className="inline-flex items-center gap-1.5 py-2 font-medium text-link hover:underline"
         >
-          <ArrowLeft className="size-4" />
-          Back to sign in
+          <ArrowLeft className="size-4 rtl:rotate-180" />
+          {t('forgot.back')}
         </Link>
       </p>
     </>

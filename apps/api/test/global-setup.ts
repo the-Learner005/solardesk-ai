@@ -16,7 +16,7 @@ export async function setup() {
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   });
   try {
-    await prisma.$executeRaw`TRUNCATE TABLE auth_tokens, organization_members, customers, users, organizations`;
+    await prisma.$executeRaw`TRUNCATE TABLE quotation_items, quotations, products, projects, auth_tokens, organization_members, customers, users, organizations`;
   } finally {
     await prisma.$disconnect();
   }

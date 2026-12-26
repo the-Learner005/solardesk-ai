@@ -57,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       state,
       activeOrganization,
       selectOrganization,
+      refreshSession: refresh,
       logout,
       async login(email, password, remember) {
         applySession(await api<Session>('/auth/login', { body: { email, password } }), remember)
@@ -93,7 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         )
       },
     }),
-    [state, activeOrganization, selectOrganization, logout, applySession],
+    [state, activeOrganization, selectOrganization, refresh, logout, applySession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,3 +1,5 @@
+import { appConfig } from '@/config/app-config'
+import { locale, t } from '@/i18n'
 import { ArrowRight, FileText, FolderKanban, Receipt, UserPlus, Users } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -19,14 +21,18 @@ export function DashboardPage() {
     <div className="flex flex-col gap-7">
       {/* The sky here matches the real time of day. */}
       <header className="relative h-60 overflow-hidden rounded-2xl">
-        <SolarScene hour={now.getHours() + now.getMinutes() / 60} className="absolute inset-0" />
+        {appConfig.features.dashboardScene ? (
+          <SolarScene hour={now.getHours() + now.getMinutes() / 60} className="absolute inset-0" />
+        ) : (
+          <div className="absolute inset-0 bg-linear-to-b from-[#1f3f68] via-[#5f7f9f] to-[#d9a273]" />
+        )}
         <div className="absolute inset-0 bg-linear-to-b from-night/55 to-transparent to-75%" />
         <div className="relative flex flex-col gap-1 p-5 text-white sm:p-7">
           <h1 className="text-2xl font-semibold sm:text-3xl">
-            {greeting(now)}, {firstName}
+            {t('dashboard.greeting', { greeting: greeting(now), name: firstName })}
           </h1>
           <p className="text-sm">
-            {new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(now)}
+            {new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(now)}
             {' · '}
             {activeOrganization?.name}
           </p>
@@ -34,58 +40,66 @@ export function DashboardPage() {
       </header>
 
       <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        <Tile label="Company" value={activeOrganization?.name ?? ''} note="Your workspace" />
+        <Tile label={t('dashboard.company')} value={activeOrganization?.name ?? ''} note={t('dashboard.workspace')} />
         <Tile
-          label="Your role"
+          label={t('dashboard.yourRole')}
           value={role ? ROLE_LABELS[role] : ''}
-          note={canManageTeam ? 'You manage this company' : 'Set by your super admin'}
+          note={canManageTeam ? t('dashboard.youManage') : t('dashboard.setBySuperAdmin')}
           accent
         />
-        <Tile label="Signed in as" value={user.email} note="Change password from the account menu" small />
+        <Tile label={t('dashboard.signedInAs')} value={user.email} note={t('dashboard.changeFromMenu')} small />
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-foreground">Get started</h2>
+        <h2 className="text-sm font-semibold text-foreground">{t('dashboard.getStarted')}</h2>
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {canManageTeam ? (
             <ActionCard
               icon={<UserPlus />}
-              title="Add your team"
-              text="Give admins, members and clients their own login. You choose their role."
+              title={t('dashboard.addTeam')}
+              text={t('dashboard.addTeamText')}
               action={
-                <Link to="/team" className={buttonVariants({ size: 'sm' })}>
-                  Open team <ArrowRight />
+                <Link to="/team" className={buttonVariants({ size: 'sm', className: 'h-12 md:h-7' })}>
+                  {t('dashboard.openTeam')} <ArrowRight className="rtl:rotate-180" />
                 </Link>
               }
             />
           ) : (
             <ActionCard
               icon={<Users />}
-              title="Your team"
-              text="See who works in this company with you."
+              title={t('dashboard.yourTeam')}
+              text={t('dashboard.yourTeamText')}
               action={
-                <Link to="/team" className={buttonVariants({ size: 'sm', variant: 'outline' })}>
-                  Open team <ArrowRight />
+                <Link to="/team" className={buttonVariants({ size: 'sm', variant: 'outline', className: 'h-12 md:h-7' })}>
+                  {t('dashboard.openTeam')} <ArrowRight className="rtl:rotate-180" />
                 </Link>
               }
             />
           )}
           <ActionCard
             icon={<FolderKanban />}
-            title="Clients and projects"
-            text="Save clients and track each installation from first call to done."
-            soon
+            title={t('dashboard.clients')}
+            text={t('dashboard.clientsText')}
+            action={
+              <Link to="/clients" className={buttonVariants({ size: 'sm', variant: 'outline', className: 'h-12 md:h-7' })}>
+                {t('dashboard.openClients')} <ArrowRight className="rtl:rotate-180" />
+              </Link>
+            }
           />
           <ActionCard
             icon={<FileText />}
-            title="Quotations"
-            text="Build quotes from your product catalogue, with exact totals and PDF download."
-            soon
+            title={t('dashboard.quotations')}
+            text={t('dashboard.quotationsText')}
+            action={
+              <Link to="/quotations/new" className={buttonVariants({ size: 'sm', className: 'h-12 md:h-7' })}>
+                {t('dashboard.newQuotation')} <ArrowRight className="rtl:rotate-180" />
+              </Link>
+            }
           />
           <ActionCard
             icon={<Receipt />}
-            title="Invoices and payments"
-            text="Send invoices and record cash or bank payments, including partial ones."
+            title={t('dashboard.invoices')}
+            text={t('dashboard.invoicesText')}
             soon
           />
         </div>
@@ -147,7 +161,7 @@ function ActionCard({
           <h3 className="font-sans text-sm font-semibold text-foreground">{title}</h3>
           {soon ? (
             <Badge variant="outline" className="text-[0.65rem] font-normal text-muted-foreground">
-              Coming soon
+              {t('common.comingSoon')}
             </Badge>
           ) : null}
         </div>

@@ -10,5 +10,6 @@ import { OrganizationsService } from './organizations.service.js';
   imports: [AuthModule],
   controllers: [OrganizationsController, MembersController],
   providers: [OrganizationsService, MembersService, OrganizationAccessGuard],
+  exports: [OrganizationsService],
 })
 export class OrganizationsModule {}
