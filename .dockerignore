@@ -1,0 +1,15 @@
+# Keep the Docker build small and free of secrets: only source code goes in.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+apps/api/storage
+apps/api/src/generated
+docs
+.git
+.github
+.vscode
+.idea

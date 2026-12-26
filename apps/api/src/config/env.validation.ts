@@ -74,8 +74,20 @@ export function validateEnv(config: Record<string, unknown>) {
     );
   }
 
+  // Behind a front door (Caddy), every request seems to come from Caddy.
+  // TRUST_PROXY=1 tells the API to read the visitor's real address from the
+  // header Caddy adds, so the rate limit counts each visitor separately.
+  const trustProxy = Number(config.TRUST_PROXY ?? 0);
+  if (!Number.isInteger(trustProxy) || trustProxy < 0 || trustProxy > 5) {
+    throw new Error(
+      'TRUST_PROXY must be the number of proxies in front of the API (0 to 5)',
+    );
+  }
+
   return {
     ...config,
+    TRUST_PROXY: trustProxy,
+    PDF_CHROME_NO_SANDBOX: config.PDF_CHROME_NO_SANDBOX === 'true',
     // Uploaded files (logos, cover images). Relative paths start at apps/api.
     STORAGE_DIR: text(config.STORAGE_DIR, 'storage'),
     SMTP_HOST: smtpHost,

@@ -1,0 +1,95 @@
+# Solar Pilot on one server: database, API, web + front door (Caddy), and a
+# fake inbox until real email (AWS SES) is set up.
+#
+# On the server, from this folder:
+#   docker compose -f docker-compose.staging.yml up -d --build
+# Settings come from deploy/.env (copy .env.example; never commit .env).
+
+name: solarpilot
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: solardesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: solardesk
+    # No "ports": the database is reachable only by the other boxes, never
+    # from the internet.
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U solardesk -d solardesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Runs the database migrations, then stops. The API waits for it.
+  migrate:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: postgresql://solardesk:${POSTGRES_PASSWORD}@postgres:5432/solardesk?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://solardesk:${POSTGRES_PASSWORD}@postgres:5432/solardesk?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in deploy/.env}
+      WEB_APP_URL: ${WEB_APP_URL:?Set WEB_APP_URL in deploy/.env}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Solar Pilot}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@solarpilot.local}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      # One proxy (Caddy) in front of the API.
+      TRUST_PROXY: "1"
+    volumes:
+      - uploads:/app/apps/api/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # Caddy keeps its HTTPS certificates here, so a restart does not ask
+      # Let's Encrypt again.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  # Fake inbox, until real email is set up. Its page is NOT on the internet:
+  # open it through an SSH tunnel (see deploy/README.md).
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  postgres_data:
+  uploads:
+  caddy_data:
+  caddy_config:

@@ -93,6 +93,13 @@ Quotation design, PDF and email (migrations `add_quotation_design`, `add_quotati
 - [x] Tests: `test/quotation-design.e2e-spec.ts` (design, numbering, pictures, PDF, email, roles
       and tenancy) and `quotation-html.spec.ts`
 
+### Deployment (branch `feature/deploy`)
+- [x] Docker images for the API (with Chrome and fonts for PDFs) and the web app (Caddy)
+- [x] `deploy/docker-compose.staging.yml`: PostgreSQL, migrations, API, Caddy with automatic
+      HTTPS, Mailpit until real email. Guide in `deploy/README.md`
+- [x] Tested locally end to end: sign-up, email, upload, quotation, PDF, email with attachment
+- [ ] Staging server on AWS EC2 (Mumbai)
+
 ## Pending
 
 | Phase | Scope |
@@ -130,11 +137,10 @@ Quotation design, PDF and email (migrations `add_quotation_design`, `add_quotati
 - **The PDF has no page numbers.**
 - **Uploaded pictures live on the API server's disk.** They must be backed up with the
   database, and with more than one API server they must move to S3.
-- **Production needs Chrome's system libraries** in the API Docker image for the PDF.
 - **The rate limit is per IP address.** A bot using many IP addresses can get around it. Plan:
   add a CAPTCHA to sign-up if this happens.
-- **Behind Nginx, set Express `trust proxy`** when deploying. Otherwise every visitor seems to
-  have Nginx's IP address and shares one limit.
+- **Behind a proxy, set `TRUST_PROXY`** (done in `deploy/docker-compose.staging.yml`).
+  Otherwise every visitor seems to have the proxy's IP address and shares one limit.
 - The rate limiter keeps its counts in memory, so it is per server instance. With more than
   one API instance it must move to Redis.
 - No CI yet.
